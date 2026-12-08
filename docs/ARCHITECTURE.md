@@ -1,0 +1,122 @@
+# Architecture
+
+Status: **design, not yet built.** Anything marked **unverified** depends on the Analyst key.
+
+## Overview
+
+```
+Browser (Next.js client)                     Server (Next.js route handlers)            External
+─────────────────────────                    ───────────────────────────────            ────────
+First screen ─────── GET /api/pick ────────▶ lib/pick (cached ~60 s) ─────────────────▶ CoinGecko Pro API
+  paperclip, sentence  ◀── pick + log ──────                                            (key server-side)
+                                                                                    ┌─▶ Jupiter quote API
+Fill it ───────────── POST /api/swap ──────▶ re-check depth at amount, build tx ───┘
+  wallet adapter  ◀── unsigned tx ──────────
+  Phantom signs ─────────────────────────────────────────────────────────────────────▶ Solana RPC
+Owned state ───────── GET /api/holdings ───▶ /onchain/wallets/{addr}/balances ──────▶ CoinGecko
+  + localStorage purchase record (amount, price paid, signature)
+```
+
+`scripts/pick.ts` imports the same `lib/pick` and prints the log to the terminal. That is the
+judges' verify command, and it needs no wallet.
+
+## Stack
+- **Next.js (App Router) + TypeScript**, Tailwind for styling.
+- **@solana/wallet-adapter** (Phantom first), **@solana/web3.js** to send signed transactions.
+- **Jupiter Swap API** (`https://lite-api.jup.ag/swap/v1/quote` and `/swap`) for routing.
+  A quote for USDC → XAUt0 was confirmed working on 2026-12-08.
+- **CoinGecko Pro API** for every price, candidate, issuer and holding.
+- No database. No accounts.
+
+## The pick (`lib/pick/`)
+Deterministic. Same inputs, same output. Each stage returns survivors plus log entries.
+
+| Stage | Input | Rule | Log entry for rejects |
+| --- | --- | --- | --- |
+| 1. Candidates | `/coins/list?include_platform=true` (tokens with a Solana address and "gold" in name or symbol) ∪ `/rwas/gold/tickers` (**unverified**) | — | — |
+| 2. Priced like gold | `/onchain/networks/solana/tokens/multi/{addresses}` and `/rwas/markets?ids=gold` | Unit price within **2%** of one troy ounce or one gram of gold | Counted, not listed: "N tokens called gold aren't priced like gold." |
+| 3. Issuer | `/rwas/issuers/{id}` (**unverified**) | Maps to the `gold` RWA through a listed issuer | "Priced like gold, but no issuer behind it." |
+| 4. Policy | `data/gold-policy.json` | One fixed weight of allocated gold, **no programme attached** | Fund share: "A share of a gold fund, not a gram of gold." Programme: "One ounce of allocated gold, and the issuer also runs a yield programme. We buy the ounce with nothing attached. This was a choice, not a price." |
+| 5. Depth | Jupiter quote at the user's amount, both directions; pool liquidity | Price impact **< 0.5%** buying and selling back; liquidity **≥ $100K** | "Real gold, too thin to sell back." |
+| 6. Choose | Survivors | Most gold per dollar after impact. **Idle today: one survivor.** | — |
+
+Stage 2 tests prices only against an ounce and a gram. Fund shares (GLDx, GLDon) don't match
+either, so the issuer stage and the policy file must bring them back as named rejections. The
+log lists by name only tokens that look real (issuer-backed or priced like gold); everything
+else is the dust count.
+
+### `data/gold-policy.json`
+The API doesn't say how much gold one token represents or whether a programme is attached.
+That is policy data, committed openly, one entry per issuer-backed token:
+
+```json
+{
+  "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P": {
+    "name": "Tether Gold (XAUt0)", "unit": "troy_oz", "programme": null,
+    "source": "<issuer page URL>"
+  },
+  "GoLDppdjB1vDTPSGxyMJFqdnj134yH6Prg9eqsGDiw6A": {
+    "name": "ORO GOLD", "unit": "troy_oz", "programme": "optional staking and leasing for yield",
+    "source": "<ORO docs URL>"
+  }
+}
+```
+
+A token missing from the file isn't guessed at. It's logged as "Unknown gold product: not
+bought" and flagged in the verify output, so a new issuer is noticed rather than silently
+bought.
+
+### Caching
+`/api/pick` caches the result for about 60 seconds per process. The depth stage always re-runs
+against a fresh quote at the user's actual amount, just before the transaction is built.
+
+## Buying and selling
+1. The client calls `POST /api/swap` with `{ wallet, usdAmount, direction }`.
+2. The server re-runs depth for that amount, gets a Jupiter quote (USDC → XAUt0, or back), and
+   asks Jupiter's `/swap` for an unsigned versioned transaction for the user's public key.
+3. It returns the transaction plus the computed figures: grams received, fill percentage, price
+   per gram.
+4. The wallet signs and sends. The client confirms over RPC, then stores
+   `{ signature, grams, usdPaid, pricePerGram, time }` in localStorage, keyed by wallet.
+
+## Owned state
+- **Amount held:** `/onchain/wallets/{address}/balances` (XAUt0 balance → grams).
+- **What you paid:** the localStorage record only. Wallet PnL isn't shown, because it covers
+  the wallet's whole history.
+- **Worth now:** grams × the current gram price.
+
+## Server routes
+| Route | Purpose |
+| --- | --- |
+| `GET /api/pick` | The current pick plus the full log, and the gram price |
+| `POST /api/swap` | Fresh depth check and an unsigned swap transaction |
+| `GET /api/holdings?wallet=` | XAUt0 balance for the wallet |
+| `GET /api/proof` | Live log plus the list of recorded demo transactions |
+
+## Environment variables (`.env.example`)
+| Name | Purpose |
+| --- | --- |
+| `COINGECKO_API_KEY` | Analyst-plan key. Server only. |
+| `COINGECKO_API_BASE` | `https://pro-api.coingecko.com/api/v3` |
+| `SOLANA_RPC_URL` | Mainnet RPC (the public endpoint is rate-limited; use a free-tier provider) |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | Same or a public one, for the wallet adapter |
+
+## File layout (planned)
+```
+app/            pages: / (paperclip), /proof
+app/api/        pick, swap, holdings, proof
+lib/coingecko/  typed client; the key is read only here
+lib/pick/       stages 1–6, shared by app and script
+lib/jupiter/    quote and swap
+data/           gold-policy.json, proof-transactions.json
+scripts/        pick.ts (npm run verify)
+docs/           pitch, plan, architecture, decisions, research
+```
+
+## Security and honesty
+- Keys stay server-side; `.env.local` is git-ignored.
+- The server never signs; it only builds unsigned transactions.
+- On the first screen and nowhere else: no tickers, scores or freeze warnings. The authority
+  sentence lives in the drawer: "The company that issues this can freeze stolen tokens. A
+  token nobody can freeze isn't backed by anything."
+- Geography notice and "not investment advice" in the footer.

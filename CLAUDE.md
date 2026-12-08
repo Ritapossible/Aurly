@@ -1,0 +1,67 @@
+# Aurly: project memory
+
+Read this first in every session. Keep it short and current: when a decision changes, update
+this file and add a line to `docs/DECISIONS.md`.
+
+## What this is
+A consumer web app on Solana: **own a real paperclip of gold, ten dollars at a time.** One
+object, one sentence, one button. Before each purchase, CoinGecko data picks the one genuine
+gold token out of the dozens on Solana that use the name, and shows why the others were
+rejected. Entry for **Long Tail** (CoinGecko API × Superteam), **Consumer Apps** track.
+
+- Full pitch: `docs/PITCH.md`
+- Day-by-day plan and submission checklist: `docs/PLAN.md`
+- System design: `docs/ARCHITECTURE.md`
+- Decision log: `docs/DECISIONS.md`
+- Live data snapshots and the competitive field: `docs/RESEARCH.md`
+
+## Hard deadline
+Submit on Superteam Earn before **15 Dec 2026, 23:59 UTC**. Results on 22 Dec.
+
+## Rules that are never broken
+1. **Never commit an API key.** Keys live in `.env.local` (git-ignored). `.env.example` holds
+   names only. A leaked key disqualifies the entry.
+2. **The CoinGecko key never reaches the browser.** Every CoinGecko call goes through a server
+   route.
+3. **"Data by CoinGecko API"** appears beside every price shown.
+4. **No number is written into user-facing copy.** Prices, percentages ("8%"), token counts
+   ("32 tokens") and the gram price are computed from live data.
+5. **No LLM in the pick.** The pick is deterministic, and every step appears in the log.
+6. **Non-custodial.** The app never holds user funds or keys. Swaps go wallet to wallet.
+7. **No brand on the first screen.** It shows the paperclip, one computed sentence and
+   **Fill it**.
+8. **A recipe with a new skin is disqualified.** Don't drift toward the starter recipes
+   (wallet viewer, market agent, screener, issuer comparison table).
+
+## Current pick policy (see `docs/ARCHITECTURE.md`)
+A token survives only if it is (1) priced like gold, (2) backed by an issuer CoinGecko maps to
+the `gold` RWA, (3) one fixed weight of allocated gold with **no programme attached** (no fund
+shares, no yield or leasing), and (4) deep enough to buy and sell back at the user's amount.
+Today only **XAUt0 (Tether Gold)** is known to survive, so the "most gold per dollar" ranking
+is idle. Say so honestly; don't claim the ranking made the pick. **Open item:** DGLD (Gold Token
+SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranking runs.
+
+## Key facts
+- Gold reference: CoinGecko RWA id `gold`, `/rwas/markets` → `tokenized_market_data.current_price`
+  (USD per troy ounce).
+- 1 troy ounce = 31.1034768 g. A paperclip is "about a gram"; the maths uses exactly 1 g.
+- XAUt0 mint: `AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P` (6 decimals, 1 token = 1 troy oz).
+- USDC mint: `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (6 decimals).
+- CoinGecko Pro base: `https://pro-api.coingecko.com/api/v3`, header `x-cg-pro-api-key`.
+  Solana network id `solana`. Analyst plan is free for registered builders until 31 Dec.
+- `/rwas/{id}/tickers`, `/rwas/issuers/{id}` and `/rwas/{id}/market_chart` return 401 on the
+  free tier. **Unverified until the Analyst key is in hand.**
+
+## Status
+- 2026-12-08: pitch final (v5). Repo created with planning docs. No code yet.
+- Next: Day 1 in `docs/PLAN.md`: claim the Analyst key, then the pick script.
+
+## Working conventions
+- **Rita is the only contributor.** Every commit is authored and committed as
+  `Rita <124313160+Ritapossible@users.noreply.github.com>`, with no `Co-Authored-By`,
+  `Claude-Session` or other AI attribution lines in commit messages, pull requests or files.
+- Next.js (App Router) + TypeScript. One shared pick module used by both the app and the
+  command-line verify script.
+- Mark anything not yet confirmed against live data as **unverified** in docs.
+- Keep `README.md` judge-ready at all times: setup, "For judges: check it in 5 minutes", "How
+  CoinGecko API is used", "How Solana is used".

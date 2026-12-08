@@ -1,0 +1,21 @@
+# Decisions
+
+Newest last. Each entry: what was decided, and why. Change a decision by adding a new entry,
+not by editing an old one.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-08 | Enter **Consumer Apps** | One project, one track. The pick is how the shop works, not a trading product. |
+| 2026-12-08 | The unit is **a paperclip of gold** (about a gram), filled **$10 at a time** | A gram costs about $121, which breaks "ten dollars, not rent". The $121 and the $10 always appear in the same sentence. |
+| 2026-12-08 | **Never reject a token for having mint or freeze authority** | Real gold and stock tokens all keep both; the fakes checked have neither. The memecoin-scanner rule would rank fakes above real gold. |
+| 2026-12-08 | The authority fact goes in the drawer, not on the main screen | It alarms non-crypto users on the shop screen and reassures them in the drawer. |
+| 2026-12-08 | **No LLM** in the pick | A choice that decides what someone's money buys must be the same every time and explainable line by line. |
+| 2026-12-08 | All user-facing numbers are computed live | A hard-coded "47" or "8%" was the first thing the cross-check caught. |
+| 2026-12-08 | **Exclude ORO GOLD by stated policy** (one ounce with nothing attached) | ORO is real, verified gold with optional yield programmes. Calling it fake or "not plain gold" overclaims. The log calls it a choice. |
+| 2026-12-08 | "Most gold per dollar" is the tie-break, **and the README says it's idle** | With the policy, Tether Gold is the only survivor today. Claiming the ranking made the pick would be false. |
+| 2026-12-08 | Collapse: about 8 seconds, grouped, never blocks the sign button; full version once per browser | A 30-second fall on every $10 loses the user it was written for. |
+| 2026-12-08 | **Gold only** for the submission. S&P 500 and Apple come later | Unwrap, already in this hackathon, shows a Gold / Apple / S&P menu. One object is what nobody else has posted. |
+| 2026-12-08 | **Gifts moved to after the hackathon** | Unwrap already gifts the same assets; a gift demo would read as a second Unwrap. |
+| 2026-12-08 | Cost basis from the browser record only; no wallet PnL on screen | `/pnl` covers the wallet's whole history, which would give two "you paid" figures. |
+| 2026-12-08 | Cut the second-paperclip rollover | A $10 buyer never reaches 100%. |
+| 2026-12-08 | Repo and listing name **Aurly**; no brand on the first screen | Free on GitHub and CoinGecko at the time of checking. Paperclip, Touchstone, Gram, Sliver and Latch all collide. |
