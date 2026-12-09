@@ -39,14 +39,20 @@ export function paperclipShare(grams: number): number {
   return grams / PAPERCLIP_GRAMS;
 }
 
-/** "A gram of gold is $121 right now. Ten dollars fills a paperclip to 8%." */
-export function offerSentence(usdPerGram: number, stepUsd: number, gramsPerStep: number): string {
+/** The offer as a headline and a subline, for layouts that set them apart. */
+export function offerParts(usdPerGram: number, stepUsd: number, gramsPerStep: number): { headline: string; sub: string } {
   const amount = amountWord(stepUsd);
   const lead = amount.startsWith("$") ? amount : `${amount} dollars`;
-  return (
-    `A gram of gold is ${formatUsd(usdPerGram, { cents: false })} right now. ` +
-    `${lead} fills a paperclip to ${formatPercent(paperclipShare(gramsPerStep))}.`
-  );
+  return {
+    headline: `A gram of gold is ${formatUsd(usdPerGram, { cents: false })} right now.`,
+    sub: `${lead} fills a paperclip to ${formatPercent(paperclipShare(gramsPerStep))}.`,
+  };
+}
+
+/** "A gram of gold is $121 right now. Ten dollars fills a paperclip to 8%." */
+export function offerSentence(usdPerGram: number, stepUsd: number, gramsPerStep: number): string {
+  const { headline, sub } = offerParts(usdPerGram, stepUsd, gramsPerStep);
+  return `${headline} ${sub}`;
 }
 
 /** "You own 8% of a paperclip of gold." / "You own 1.4 paperclips of gold." */

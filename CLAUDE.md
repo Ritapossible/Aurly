@@ -62,6 +62,8 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
   the user's UI design; keep the API shapes in docs/API.md.
 - 2026-12-09: Analyst key active (saved as a proxy credential in the cloud environment; in this sandbox run
   Node with NODE_USE_ENV_PROXY=1 COINGECKO_API_KEY=proxy-injected). Issuer check now uses CoinGecko's gold markets.
+- 2026-12-09: front-end rebuilt: KoboX-style layout in e2e-style colours (Space Grotesk + JetBrains Mono,
+  self-hosted). Shop state lives in components/ShopContext.tsx.
 - Next: Day 1 in `docs/PLAN.md`: claim the Analyst key, then the pick script.
 
 ## Working conventions

@@ -1,0 +1,198 @@
+"use client";
+
+/**
+ * The shop's live state and actions, shared by every section of the page: the pick (refreshed
+ * every minute), the wallet's holdings, the browser purchase record, and the buy / sell flow.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import type { ApiError, HoldingsResponse, PickResponse, SwapResponse } from "@/lib/api";
+import { costBasisFor, readLedger, recordBuy, recordSell, type Ledger } from "@/lib/client/ledger";
+import { confirm, explainError, signAndSend } from "@/lib/client/transactions";
+
+export type Direction = "buy" | "sell";
+
+export type Phase =
+  | { kind: "idle" }
+  | { kind: "preparing"; direction: Direction }
+  | { kind: "signing"; direction: Direction }
+  | { kind: "confirming"; direction: Direction }
+  | { kind: "done"; direction: Direction; signature: string; grams: number; usd: number; warning: string | null }
+  | { kind: "error"; message: string };
+
+export interface Owned {
+  rows: HoldingsResponse["gold"];
+  grams: number;
+  worth: number;
+  paid: number | null;
+}
+
+interface ShopState {
+  data: PickResponse | null;
+  loadError: string | null;
+  owned: Owned | null;
+  hasGold: boolean;
+  phase: Phase;
+  busy: boolean;
+  stepUsd: number;
+  connected: boolean;
+  lowUsdc: boolean;
+  lowSol: boolean;
+  collapseActive: boolean;
+  trade(direction: Direction): Promise<void>;
+  refreshPick(): Promise<void>;
+}
+
+const MIN_SOL_FOR_FEES = 0.003;
+const REFRESH_MS = 60_000;
+
+const ShopContext = createContext<ShopState | null>(null);
+
+export function useShop(): ShopState {
+  const value = useContext(ShopContext);
+  if (!value) throw new Error("useShop must be used inside <ShopProvider>");
+  return value;
+}
+
+async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  const body = (await response.json().catch(() => ({ error: `Request failed (${response.status})` }))) as T | ApiError;
+  if (!response.ok) throw new Error((body as ApiError).error ?? `Request failed (${response.status})`);
+  return body as T;
+}
+
+export function ShopProvider({ initial, children }: { initial: PickResponse | null; children: ReactNode }) {
+  const wallet = useWallet();
+  const { connection } = useConnection();
+  const { setVisible } = useWalletModal();
+  const [data, setData] = useState<PickResponse | null>(initial);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [holdings, setHoldings] = useState<HoldingsResponse | null>(null);
+  const [ledger, setLedger] = useState<Ledger | null>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const [collapseActive, setCollapseActive] = useState(false);
+
+  const address = wallet.publicKey?.toBase58() ?? null;
+
+  const refreshPick = useCallback(async () => {
+    try {
+      setData(await getJson<PickResponse>("/api/pick"));
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(explainError(error));
+    }
+  }, []);
+
+  const refreshHoldings = useCallback(async () => {
+    if (!address) return;
+    try {
+      setHoldings(await getJson<HoldingsResponse>(`/api/holdings?wallet=${address}`));
+    } catch {
+      /* Holdings are a convenience; the shop still works without them. */
+    }
+  }, [address]);
+
+  useEffect(() => {
+    if (!initial) void refreshPick();
+    const timer = setInterval(() => void refreshPick(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [initial, refreshPick]);
+
+  useEffect(() => {
+    setHoldings(null);
+    setLedger(address ? readLedger(address) : null);
+    void refreshHoldings();
+  }, [address, refreshHoldings]);
+
+  const winner = data?.pick.winner ?? null;
+
+  // The paperclip counts only gold this shop buys: today's pick, plus anything bought here before.
+  const owned = useMemo<Owned | null>(() => {
+    if (!holdings) return null;
+    const mints = new Set<string>(ledger?.entries.map((e) => e.mint) ?? []);
+    if (winner) mints.add(winner.mint);
+    const rows = holdings.gold.filter((row) => mints.has(row.mint));
+    const grams = rows.reduce((sum, row) => sum + row.grams, 0);
+    const worth = rows.reduce((sum, row) => sum + row.worthUsd, 0);
+    return { rows, grams, worth, paid: ledger ? costBasisFor(ledger, grams) : null };
+  }, [holdings, ledger, winner]);
+
+  const stepUsd = data?.stepUsd ?? 10;
+  const busy = phase.kind === "preparing" || phase.kind === "signing" || phase.kind === "confirming";
+
+  const trade = useCallback(
+    async (direction: Direction) => {
+      if (direction === "buy") setCollapseActive(true);
+      if (!wallet.connected || !address) {
+        setVisible(true);
+        return;
+      }
+      setPhase({ kind: "preparing", direction });
+      try {
+        let request: Record<string, unknown>;
+        if (direction === "buy") {
+          request = { wallet: address, direction, usd: stepUsd };
+        } else {
+          const row = owned?.rows.find((g) => g.mint === winner?.mint) ?? owned?.rows[0];
+          if (!row) throw new Error("There's no gold in this wallet to sell.");
+          request = { wallet: address, direction, mint: row.mint, amount: row.amount };
+        }
+        const swap = await getJson<SwapResponse>("/api/swap", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(request),
+        });
+        setPhase({ kind: "signing", direction });
+        const sent = await signAndSend(wallet, connection, swap.transaction);
+        setPhase({ kind: "confirming", direction });
+        await confirm(connection, sent, swap.lastValidBlockHeight);
+        const entry = {
+          signature: sent.signature,
+          mint: swap.mint,
+          grams: swap.grams,
+          usd: direction === "buy" ? swap.usdIn : swap.usdOut,
+          at: new Date().toISOString(),
+        };
+        setLedger(direction === "buy" ? recordBuy(address, entry) : recordSell(address, entry));
+        setPhase({
+          kind: "done",
+          direction,
+          signature: sent.signature,
+          grams: swap.grams,
+          usd: entry.usd,
+          warning: swap.warning,
+        });
+        await refreshHoldings();
+      } catch (error) {
+        setPhase({ kind: "error", message: explainError(error) });
+      }
+    },
+    [wallet, address, setVisible, stepUsd, owned, winner, connection, refreshHoldings],
+  );
+
+  const value: ShopState = {
+    data,
+    loadError,
+    owned,
+    hasGold: owned !== null && owned.grams > 0,
+    phase,
+    busy,
+    stepUsd,
+    connected: wallet.connected,
+    lowUsdc: holdings !== null && holdings.usdc < stepUsd,
+    lowSol: holdings !== null && holdings.sol < MIN_SOL_FOR_FEES,
+    collapseActive,
+    trade,
+    refreshPick,
+  };
+
+  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
+}
+
+export function phaseLabel(phase: Phase, direction: Direction): string | null {
+  if (!("direction" in phase) || phase.direction !== direction || phase.kind === "done") return null;
+  if (phase.kind === "preparing") return "Checking the price…";
+  if (phase.kind === "signing") return "Confirm in your wallet…";
+  return "Settling on Solana…";
+}

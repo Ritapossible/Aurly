@@ -29,3 +29,5 @@ not by editing an old one.
 | 2026-12-09 | /proof entries come from `npm run proof:add`, which reads the chain | Hand-typed amounts could overclaim. |
 | 2026-12-09 | **Issuer check from CoinGecko's gold markets, mapped by coin id** | With the Analyst key, `/rwas/gold/tickers` returns exchange markets keyed by `coin_id` (no mints). Mapping ids through `/coins/list` gives the Solana mints of XAUt0, PAXG, XAUm, DGLD and VNXAU, which matches the policy file independently. |
 | 2026-12-09 | Policy reasons are checked before the issuer check | ORO and the fund shares aren't in CoinGecko's gold markets; "not mapped to gold" would hide the true reason. |
+| 2026-12-09 | **Front-end: KoboX-style layout, e2e-style colours** (Rita's choice) | Announcement strip, big tight hero with two-line buttons, word band, large rounded feature cards, a sideways row of tall cards, column footer; black and white with green mono labels and a blue-to-green bar. Gold appears only in the paperclip. No KoboX or e2e branding, images or copy is used. |
+| 2026-12-09 | The header shows `[ a paperclip of gold ]`, not a logo | Keeps the earlier rule: no brand on the first screen. |

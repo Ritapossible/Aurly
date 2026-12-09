@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import type { PickResult } from "@/lib/pick/types";
 
 const SEEN_KEY = "aurly.collapse.v1";
-const STEP_MS = 900;
+/** About eight seconds in all, however many tokens are named; never slower than 900 ms a line. */
+const TOTAL_MS = 8_000;
+const MAX_STEP_MS = 900;
 
 /**
  * "Which gold?" — the dust in one counted line, then each real-looking product with the rule it
@@ -39,20 +41,21 @@ export function Collapse({ pick, active }: { pick: PickResult; active: boolean }
   }
 
   const rows = pick.rejected;
+  const step = Math.min(MAX_STEP_MS, TOTAL_MS / (rows.length + 2));
   return (
     <div className="collapse" aria-live="polite">
-      <p className="collapse-title">Which gold?</p>
+      <p className="label collapse-title">[ which gold? ]</p>
       <ol className="collapse-list">
         <li className="collapse-row collapse-dust" style={{ animationDelay: "0ms" }}>
           {pick.dust.line}
         </li>
         {rows.map((row, i) => (
-          <li key={row.mint} className="collapse-row" style={{ animationDelay: `${(i + 1) * STEP_MS}ms` }}>
+          <li key={row.mint} className="collapse-row" style={{ animationDelay: `${Math.round((i + 1) * step)}ms` }}>
             <span className="collapse-name">{row.name}</span>
             <span className="collapse-reason">{row.reason}</span>
           </li>
         ))}
-        <li className="collapse-row collapse-winner" style={{ animationDelay: `${(rows.length + 1) * STEP_MS}ms` }}>
+        <li className="collapse-row collapse-winner" style={{ animationDelay: `${Math.round((rows.length + 1) * step)}ms` }}>
           <span className="collapse-name">{winner.name}</span>
           <span className="collapse-reason">
             {pick.rankingIdle ? "The only one left standing." : "The most gold for your money."}

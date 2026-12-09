@@ -1,6 +1,13 @@
-import { Shop } from "@/components/Shop";
-import { WalletButton } from "@/components/WalletButton";
+import { Features } from "@/components/Features";
 import { Footer } from "@/components/Footer";
+import { GradientBar } from "@/components/GradientBar";
+import { Hero } from "@/components/Hero";
+import { LiveTicker } from "@/components/LiveTicker";
+import { Marquee } from "@/components/Marquee";
+import { Principles } from "@/components/Principles";
+import { ShopProvider } from "@/components/ShopContext";
+import { SiteHeader } from "@/components/SiteHeader";
+import { WhichGold } from "@/components/WhichGold";
 import { buildPickResponse } from "@/lib/pick-response";
 import type { PickResponse } from "@/lib/api";
 
@@ -18,12 +25,21 @@ async function initialPick(): Promise<PickResponse | null> {
 export default async function Home() {
   const initial = await initialPick();
   return (
-    <main className="page">
-      <header className="topbar">
-        <WalletButton />
-      </header>
-      <Shop initial={initial} />
+    <ShopProvider initial={initial}>
+      <LiveTicker />
+      <SiteHeader />
+      <main className="main">
+        <Hero />
+        <Marquee />
+        <div className="container">
+          <GradientBar />
+          <Features />
+          <GradientBar />
+          <WhichGold />
+          <Principles />
+        </div>
+      </main>
       <Footer />
-    </main>
+    </ShopProvider>
   );
 }
