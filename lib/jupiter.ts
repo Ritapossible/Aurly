@@ -1,0 +1,118 @@
+/** Jupiter: routable liquidity, quotes and unsigned swap transactions. Server only. */
+import { fetchJson, HttpError } from "./http";
+import { SLIPPAGE_BPS } from "./constants";
+
+const SWAP_BASE = "https://lite-api.jup.ag/swap/v1";
+const TOKENS_BASE = "https://lite-api.jup.ag/tokens/v2";
+const SEARCH_BATCH = 50;
+
+export interface JupiterToken {
+  mint: string;
+  symbol: string;
+  name: string;
+  decimals: number;
+  liquidityUsd: number | null;
+  verified: boolean;
+  tags: string[];
+}
+
+export interface JupiterQuote {
+  inputMint: string;
+  outputMint: string;
+  /** Base units, as decimal strings. */
+  inAmount: string;
+  outAmount: string;
+  otherAmountThreshold: string;
+  slippageBps: number;
+  priceImpactPct: string;
+  routePlan: Array<{ swapInfo: { label?: string } }>;
+  [key: string]: unknown;
+}
+
+export interface SwapTransaction {
+  /** Base64 serialized versioned transaction, unsigned. */
+  swapTransaction: string;
+  lastValidBlockHeight: number;
+}
+
+export class NotTradableError extends Error {
+  constructor(readonly mint: string, detail: string) {
+    super(detail);
+    this.name = "NotTradableError";
+  }
+}
+
+/** Token metadata and Jupiter's routable liquidity for many mints. Unknown mints are absent. */
+export async function getJupiterTokens(mints: string[]): Promise<Map<string, JupiterToken>> {
+  const result = new Map<string, JupiterToken>();
+  for (let i = 0; i < mints.length; i += SEARCH_BATCH) {
+    const batch = mints.slice(i, i + SEARCH_BATCH);
+    const rows = await fetchJson<
+      Array<{
+        id: string;
+        symbol: string;
+        name: string;
+        decimals: number;
+        liquidity?: number | null;
+        isVerified?: boolean;
+        tags?: string[];
+      }>
+    >(`${TOKENS_BASE}/search?query=${batch.join(",")}`);
+    for (const row of rows) {
+      result.set(row.id, {
+        mint: row.id,
+        symbol: row.symbol,
+        name: row.name,
+        decimals: row.decimals,
+        liquidityUsd: typeof row.liquidity === "number" ? row.liquidity : null,
+        verified: row.isVerified === true,
+        tags: row.tags ?? [],
+      });
+    }
+  }
+  return result;
+}
+
+/** An exact-in quote. Throws NotTradableError when Jupiter has no route. */
+export async function getQuote(inputMint: string, outputMint: string, amount: bigint): Promise<JupiterQuote> {
+  const url =
+    `${SWAP_BASE}/quote?inputMint=${inputMint}&outputMint=${outputMint}` +
+    `&amount=${amount.toString()}&slippageBps=${SLIPPAGE_BPS}&restrictIntermediateTokens=true`;
+  try {
+    const quote = await fetchJson<JupiterQuote & { error?: string }>(url);
+    if (quote.error || !quote.outAmount) throw new NotTradableError(outputMint, quote.error ?? "No route");
+    return quote;
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 400) {
+      const detail = safeErrorMessage(error.body) ?? "No route";
+      throw new NotTradableError(inputMint === outputMint ? inputMint : outputMint, detail);
+    }
+    throw error;
+  }
+}
+
+/** An unsigned swap transaction for the user's wallet to sign. The server never signs. */
+export async function buildSwapTransaction(quote: JupiterQuote, userPublicKey: string): Promise<SwapTransaction> {
+  return fetchJson<SwapTransaction>(`${SWAP_BASE}/swap`, {
+    method: "POST",
+    body: {
+      quoteResponse: quote,
+      userPublicKey,
+      dynamicComputeUnitLimit: true,
+      dynamicSlippage: false,
+      prioritizationFeeLamports: {
+        priorityLevelWithMaxLamports: { maxLamports: 1_000_000, priorityLevel: "medium" },
+      },
+    },
+    retries: 1,
+  });
+}
+
+function safeErrorMessage(body: string): string | null {
+  try {
+    const parsed = JSON.parse(body) as { error?: string };
+    return parsed.error ?? null;
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "$comment": "Facts the APIs don't provide: what one token is, and whether a programme is attached. One entry per issuer-backed gold product on Solana. A token priced like gold that isn't listed here is never bought; it is logged as an unknown gold product. Every entry cites a source. Policy: buy only kind=allocated_gold with programme=null.",
+  "version": 1,
+  "updated": "2026-12-09",
+  "tokens": [
+    {
+      "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+      "name": "Tether Gold",
+      "symbol": "XAUt0",
+      "issuer": "Tether (TG Commodities)",
+      "kind": "allocated_gold",
+      "unit": "troy_oz",
+      "programme": null,
+      "source": "https://gold.tether.to/"
+    },
+    {
+      "mint": "GoLDppdjB1vDTPSGxyMJFqdnj134yH6Prg9eqsGDiw6A",
+      "name": "ORO GOLD",
+      "symbol": "GOLD",
+      "issuer": "ORO",
+      "kind": "allocated_gold",
+      "unit": "troy_oz",
+      "programme": "optional staking and leasing for yield",
+      "source": "https://www.oro.finance/"
+    },
+    {
+      "mint": "dg1dmo6NZNagkwB6EAfUeaco6CFXFLRhb1KCrsqXTVz",
+      "name": "DGLD",
+      "symbol": "DGLD",
+      "issuer": "Gold Token SA (MKS PAMP)",
+      "kind": "allocated_gold",
+      "unit": "troy_oz",
+      "programme": null,
+      "source": "https://dgld.ch/"
+    },
+    {
+      "mint": "5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB",
+      "name": "Matrixdock Gold",
+      "symbol": "XAUm",
+      "issuer": "Matrixdock",
+      "kind": "allocated_gold",
+      "unit": "troy_oz",
+      "programme": null,
+      "source": "https://www.matrixdock.com/"
+    },
+    {
+      "mint": "9TPL8droGJ7jThsq4momaoz6uhTcvX2SeMqipoPmNa8R",
+      "name": "VNX Gold",
+      "symbol": "VNXAU",
+      "issuer": "VNX",
+      "kind": "allocated_gold",
+      "unit": "gram",
+      "programme": null,
+      "source": "https://vnx.li/"
+    },
+    {
+      "mint": "5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+      "name": "PAX Gold (Solana address listed by CoinGecko)",
+      "symbol": "PAXG",
+      "issuer": "Paxos",
+      "kind": "allocated_gold",
+      "unit": "troy_oz",
+      "programme": null,
+      "source": "https://paxos.com/pax-gold/"
+    },
+    {
+      "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+      "name": "Gold xStock",
+      "symbol": "GLDx",
+      "issuer": "Backed (xStocks)",
+      "kind": "fund_share",
+      "unit": null,
+      "programme": null,
+      "source": "https://xstocks.fi/"
+    },
+    {
+      "mint": "hWfiw4mcxT8rnNFkk6fsCQSxoxgZ9yVhB6tyeVcondo",
+      "name": "SPDR Gold Shares (Ondo Tokenized)",
+      "symbol": "GLDon",
+      "issuer": "Ondo",
+      "kind": "fund_share",
+      "unit": null,
+      "programme": null,
+      "source": "https://ondo.finance/"
+    },
+    {
+      "mint": "M77ZvkZ8zW5udRbuJCbuwSwavRa7bGAZYMTwru8ondo",
+      "name": "iShares Gold Trust (Ondo Tokenized)",
+      "symbol": "IAUon",
+      "issuer": "Ondo",
+      "kind": "fund_share",
+      "unit": null,
+      "programme": null,
+      "source": "https://ondo.finance/"
+    },
+    {
+      "mint": "XspurdrAqbRJMQfAUEfh88QxE3XbSWxQGu3GneJR6e3",
+      "name": "Franklin Responsibly Sourced Gold ETF xStock",
+      "symbol": "FGDLx",
+      "issuer": "Backed (xStocks)",
+      "kind": "fund_share",
+      "unit": null,
+      "programme": null,
+      "source": "https://xstocks.fi/"
+    },
+    {
+      "mint": "CYqLHM92EhmF83iNgfN4A1j2ckjsHigRvXu7xHCondo",
+      "name": "Franklin Responsibly Sourced Gold ETF (Ondo Tokenized)",
+      "symbol": "FGDLon",
+      "issuer": "Ondo",
+      "kind": "fund_share",
+      "unit": null,
+      "programme": null,
+      "source": "https://ondo.finance/"
+    }
+  ]
+}
