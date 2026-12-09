@@ -13,7 +13,8 @@
 
 ## Name
 **Aurly**, from *aurum*, Latin for gold (chemical symbol Au). The repo and the Superteam listing
-use it. **The first screen carries no brand: the sentence is the name, "a paperclip of gold".**
+use it. The logo is a capital A bent from one paperclip wire, dark on a gold tile. The headline is
+**"Real gold, one paperclip at a time."**; the live gram price and fill percentage sit just below it.
 
 Checked on 2026-12-08: no CoinGecko token uses it, and the only GitHub repositories with the
 name are empty. Not checked: X, or trademarks.

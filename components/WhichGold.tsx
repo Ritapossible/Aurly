@@ -3,18 +3,26 @@
 import { formatUsd } from "@/lib/pick/copy";
 import { explorerToken } from "@/lib/explorer";
 import { useShop } from "./ShopContext";
+import type { Rejection } from "@/lib/pick/types";
 
-/** Every token called gold, and the rule each one failed. Numbered, in the policy's order. */
+const STAGE_TAG: Record<Rejection["stage"], string> = {
+  priced: "Price",
+  tracking: "Price",
+  issuer: "Issuer",
+  policy: "Policy",
+  depth: "Liquidity",
+};
+
+/** Every token called gold, and the rule each one failed, in the policy's order. */
 export function WhichGold() {
   const { data } = useShop();
   if (!data) return null;
   const { pick } = data;
   const passing = pick.survivors.length;
-  const n = (i: number) => `[${String(i).padStart(3, "0")}]`;
 
   return (
     <section id="which-gold" className="section" aria-labelledby="which-gold-title">
-      <p className="label">[ which gold? ]</p>
+      <p className="eyebrow">Which gold?</p>
       <h2 id="which-gold-title" className="section-title">
         {pick.candidates} Solana tokens call themselves gold.{" "}
         {passing === 0 ? "None passes today." : passing === 1 ? "One passes." : `${passing} pass.`}
@@ -24,9 +32,9 @@ export function WhichGold() {
       </p>
 
       <ol className="numbered">
-        {pick.rejected.map((row, i) => (
+        {pick.rejected.map((row) => (
           <li key={row.mint} className="numbered-item">
-            <span className="label numbered-index">{n(i + 1)}</span>
+            <span className="tag">{STAGE_TAG[row.stage]}</span>
             <div>
               <h3 className="numbered-title">
                 {row.name} <span className="numbered-symbol">{row.symbol}</span>
@@ -44,7 +52,7 @@ export function WhichGold() {
         ))}
         {pick.survivors.map((s) => (
           <li key={s.mint} className="numbered-item numbered-pass">
-            <span className="label numbered-index">[ ✓ ]</span>
+            <span className="tag tag-pass">Chosen</span>
             <div>
               <h3 className="numbered-title">
                 {s.name} <span className="numbered-symbol">{s.symbol}</span>

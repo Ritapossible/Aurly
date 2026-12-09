@@ -11,7 +11,7 @@ import { buildPickResponse } from "@/lib/pick-response";
 import type { ProofFile } from "@/lib/proof";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Proof · A paperclip of gold" };
+export const metadata = { title: "Proof · Aurly" };
 
 async function statuses(signatures: string[]): Promise<Map<string, string>> {
   const result = new Map<string, string>();
@@ -49,7 +49,7 @@ export default async function ProofPage() {
       />
       <SiteHeader />
       <main className="proof">
-        <p className="label">[ proof ]</p>
+        <p className="eyebrow">Transparency</p>
         <h1>Proof</h1>
         <p className="lede">
           Everything the shop claims, checked live. The same check runs from a terminal with <code>npm run verify</code>

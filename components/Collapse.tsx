@@ -44,7 +44,7 @@ export function Collapse({ pick, active }: { pick: PickResult; active: boolean }
   const step = Math.min(MAX_STEP_MS, TOTAL_MS / (rows.length + 2));
   return (
     <div className="collapse" aria-live="polite">
-      <p className="label collapse-title">[ which gold? ]</p>
+      <p className="eyebrow collapse-title">Which gold?</p>
       <ol className="collapse-list">
         <li className="collapse-row collapse-dust" style={{ animationDelay: "0ms" }}>
           {pick.dust.line}

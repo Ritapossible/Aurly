@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ATTRIBUTION } from "@/lib/constants";
+import { Logo } from "./Logo";
 
 const REPO = "https://github.com/Ritapossible/Aurly";
 
@@ -7,6 +8,10 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="footer-columns">
+        <div className="footer-brand">
+          <Logo size={28} />
+          <p>Real gold, one paperclip at a time.</p>
+        </div>
         <div>
           <p className="footer-heading">Shop</p>
           <Link href="/">Fill a paperclip</Link>

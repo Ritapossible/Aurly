@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Logo } from "./Logo";
 import { WalletButton } from "./WalletButton";
 
 const LINKS = [
@@ -10,7 +11,6 @@ const LINKS = [
   { href: "/proof", label: "Proof" },
 ];
 
-/** No brand on the first screen: the header carries what the page is, not a logo. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
@@ -24,8 +24,8 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Link href="/" className="label site-label" onClick={() => setOpen(false)}>
-          [ a paperclip of gold ]
+        <Link href="/" className="site-logo" aria-label="Aurly home" onClick={() => setOpen(false)}>
+          <Logo />
         </Link>
         <nav className="site-nav" aria-label="Main">
           {LINKS.map((link) => (
@@ -52,9 +52,9 @@ export function SiteHeader() {
       </div>
       {open && (
         <nav id="site-menu" className="site-menu" aria-label="Menu">
-          {LINKS.map((link, i) => (
+          {LINKS.map((link) => (
             <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
-              <span className="label">[{String(i + 1).padStart(3, "0")}]</span> {link.label}
+              {link.label}
             </Link>
           ))}
         </nav>

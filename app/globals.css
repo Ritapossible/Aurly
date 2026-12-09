@@ -1,8 +1,8 @@
 /*
  * Layout after koboxfinance.com (announcement strip, big tight hero, scrolling word band, large
  * rounded feature cards, a sideways row of tall cards, column footer); colours after e2e.com
- * (black, white, grey, green mono labels, a blue-to-green bar). Gold appears only in the
- * paperclip itself.
+ * (black, white, grey, green accents, a blue-to-green bar). Gold appears only in the paperclip
+ * and the logo.
  */
 :root {
   --bg: #000000;
@@ -72,20 +72,41 @@ code,
   color: var(--muted);
 }
 
-.label {
-  font-family: var(--mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.02em;
-  color: var(--green);
+.eyebrow {
   margin: 0 0 16px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--green);
 }
 
-.label-dark {
-  color: #06290f;
+.eyebrow-dark {
+  color: #065f2b;
 }
 
-.label-light {
+.eyebrow-light {
   color: #bfdbfe;
+}
+
+/* ---------- Logo ---------- */
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-mark {
+  display: block;
+  flex: none;
+}
+
+.logo-word {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--text);
 }
 
 .container {
@@ -103,8 +124,7 @@ code,
   justify-content: center;
   gap: 6px 14px;
   padding: 10px 20px;
-  font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--text);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -157,8 +177,7 @@ code,
   gap: 16px;
 }
 
-.site-label {
-  margin: 0;
+.site-logo {
   text-decoration: none;
   white-space: nowrap;
 }
@@ -220,10 +239,6 @@ code,
   border-bottom: 1px solid var(--line);
 }
 
-.site-menu .label {
-  margin: 0 10px 0 0;
-}
-
 .wallet-disconnect {
   color: var(--muted);
 }
@@ -239,8 +254,8 @@ code,
 }
 
 @media (max-width: 420px) {
-  .site-label {
-    font-size: 0.7rem;
+  .logo-word {
+    font-size: 1.2rem;
   }
   .site-header-inner {
     padding: 12px 16px;
@@ -415,7 +430,53 @@ code,
 .hero-visual-caption {
   position: relative;
   margin: 18px 0 0;
+  font-size: 0.9rem;
   color: var(--muted);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 0;
+  margin: 36px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  max-width: 520px;
+}
+
+.stats > div {
+  padding-right: 28px;
+  margin-right: 28px;
+  border-right: 1px solid var(--line);
+}
+
+.stats > div:last-child {
+  border-right: 0;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+.stats dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.stats dd {
+  margin: 4px 0 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+@media (max-width: 420px) {
+  .stats > div {
+    padding-right: 16px;
+    margin-right: 16px;
+  }
+  .stats dd {
+    font-size: 1.35rem;
+  }
 }
 
 @media (min-width: 900px) {
@@ -504,7 +565,7 @@ code,
 }
 
 .collapse-title {
-  margin-bottom: 10px;
+  margin: 0 0 10px;
 }
 
 .collapse-list {
@@ -726,8 +787,9 @@ code,
   width: 92px;
 }
 
-.card-visual-clip .label {
+.card-caption {
   margin: 14px 0 0;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -750,36 +812,51 @@ code,
 }
 
 .figure-label {
-  font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   margin-top: 6px;
 }
 
-.card-visual-terminal {
-  align-items: stretch;
-}
-
-.card-visual-terminal pre {
+.checklist {
+  list-style: none;
   margin: 0;
-  padding: 20px;
+  padding: 24px;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.55);
-  font-family: var(--mono);
-  font-size: 0.85rem;
-  line-height: 1.7;
-  white-space: pre-wrap;
+  background: rgba(0, 0, 0, 0.28);
 }
 
-.terminal-prompt {
-  color: var(--green);
+.checklist li {
+  position: relative;
+  padding-left: 34px;
+  font-size: 1.02rem;
+  line-height: 1.4;
 }
 
-.terminal-dim {
-  color: #93c5fd;
+.checklist li::before {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-.terminal-ok {
-  color: var(--green);
+.check-yes::before {
+  content: "✓";
+  background: var(--green);
+  color: #021a09;
+}
+
+.check-no::before {
+  content: "✕";
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
 }
 
 .card-details {
@@ -811,7 +888,6 @@ code,
 }
 
 .facts-list dt {
-  font-family: var(--mono);
   font-size: 0.78rem;
   color: var(--green);
   margin-bottom: 4px;
@@ -849,14 +925,28 @@ code,
 
 .numbered-item {
   display: grid;
-  grid-template-columns: 72px 1fr;
+  grid-template-columns: 110px 1fr;
   gap: 8px 16px;
   padding: 22px 0;
   border-top: 1px solid var(--line);
 }
 
-.numbered-index {
-  margin: 4px 0 0;
+.tag {
+  justify-self: start;
+  align-self: start;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.tag-pass {
+  border-color: var(--green);
+  background: rgba(74, 222, 128, 0.12);
+  color: var(--green);
 }
 
 .numbered-title {
@@ -868,7 +958,6 @@ code,
 }
 
 .numbered-symbol {
-  font-family: var(--mono);
   font-size: 0.8rem;
   color: var(--dim);
   letter-spacing: 0;
@@ -883,7 +972,6 @@ code,
 
 .numbered-meta {
   margin: 8px 0 0;
-  font-family: var(--mono);
   font-size: 0.75rem;
   color: var(--dim);
 }
@@ -908,8 +996,8 @@ code,
   .numbered-item {
     grid-template-columns: 1fr;
   }
-  .numbered-index {
-    margin: 0;
+  .tag {
+    margin-top: 0;
   }
 }
 
@@ -1027,9 +1115,22 @@ code,
   color: var(--dim);
 }
 
+.footer-brand {
+  grid-column: 1 / -1;
+}
+
+.footer-brand p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 @media (min-width: 760px) {
   .footer-columns {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+  }
+  .footer-brand {
+    grid-column: auto;
   }
 }
 
@@ -1094,7 +1195,6 @@ code,
 }
 
 .log th {
-  font-family: var(--mono);
   font-size: 0.75rem;
   font-weight: 400;
   color: var(--green);

@@ -22,7 +22,7 @@ export function Features() {
       <div className="cards">
         <article className="card card-dark">
           <div className="card-body">
-            <p className="label">[001]</p>
+            <p className="eyebrow">Buy</p>
             <h3 className="card-title">Fill a paperclip</h3>
             <p className="card-text">
               Ten dollars of USDC buys real, allocated gold. Your wallet signs every trade; this site never holds your
@@ -46,7 +46,7 @@ export function Features() {
             {winner && (
               <>
                 <Paperclip share={paperclipShare(winner.step.gramsOut)} label="One ten-dollar fill" />
-                <p className="label">[ ${stepUsd} = {winner.step.gramsOut.toFixed(4)} g ]</p>
+                <p className="card-caption">${stepUsd} = {winner.step.gramsOut.toFixed(4)} g</p>
               </>
             )}
           </div>
@@ -54,7 +54,7 @@ export function Features() {
 
         <article className="card card-green">
           <div className="card-body">
-            <p className="label label-dark">[002]</p>
+            <p className="eyebrow eyebrow-dark">Sell</p>
             <h3 className="card-title">Sell back any time</h3>
             <p className="card-text">
               Straight back to USDC in one tap. Selling is never blocked, and if the price is poor, you&apos;re told
@@ -87,7 +87,7 @@ export function Features() {
 
         <article className="card card-ink">
           <div className="card-body">
-            <p className="label">[003]</p>
+            <p className="eyebrow">Transparency</p>
             <h3 className="card-title">What you&apos;re actually buying</h3>
             <p className="card-text">
               {winner
@@ -105,11 +105,11 @@ export function Features() {
 
         <article className="card card-blue">
           <div className="card-body">
-            <p className="label label-light">[004]</p>
+            <p className="eyebrow eyebrow-light">Proof</p>
             <h3 className="card-title">Every claim, checked</h3>
             <p className="card-text">
-              The proof page lists every token checked and every real trade made here, with its status on Solana. The
-              same check runs from a terminal.
+              A public page lists every token checked and every real trade made here, with its status on Solana.
+              Anyone can rerun the check.
             </p>
             <div className="card-actions">
               <Link className="button button-white" href="/proof">
@@ -117,20 +117,13 @@ export function Features() {
               </Link>
             </div>
           </div>
-          <div className="card-visual card-visual-terminal" aria-hidden="true">
-            <pre>
-              <span className="terminal-prompt">$</span> npm run verify{"\n"}
-              <span className="terminal-dim">{data.pick.candidates} tokens called gold</span>
-              {"\n"}
-              <span className="terminal-dim">{data.pick.rejected.length} named and turned down</span>
-              {"\n"}
-              {winner ? (
-                <span className="terminal-ok">✓ {winner.symbol} {winner.name}</span>
-              ) : (
-                <span className="terminal-dim">no token passes</span>
-              )}
-            </pre>
-          </div>
+          <ul className="card-visual checklist">
+            <li className="check-yes">{data.pick.candidates} tokens called gold, checked against gold&apos;s price</li>
+            <li className="check-no">{data.pick.rejected.length} turned down, each one by name</li>
+            <li className={winner ? "check-yes" : "check-no"}>
+              {winner ? `${winner.name} passes every check` : "No token passes today"}
+            </li>
+          </ul>
         </article>
       </div>
     </section>

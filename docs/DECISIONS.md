@@ -31,3 +31,6 @@ not by editing an old one.
 | 2026-12-09 | Policy reasons are checked before the issuer check | ORO and the fund shares aren't in CoinGecko's gold markets; "not mapped to gold" would hide the true reason. |
 | 2026-12-09 | **Front-end: KoboX-style layout, e2e-style colours** (Rita's choice) | Announcement strip, big tight hero with two-line buttons, word band, large rounded feature cards, a sideways row of tall cards, column footer; black and white with green mono labels and a blue-to-green bar. Gold appears only in the paperclip. No KoboX or e2e branding, images or copy is used. |
 | 2026-12-09 | The header shows `[ a paperclip of gold ]`, not a logo | Keeps the earlier rule: no brand on the first screen. |
+| 2026-12-09 | **Logo in the header; headline without a number** (Rita's call) | Supersedes "no brand on the first screen". A headline quoting the price reads as wrong the moment gold moves; "Real gold, one paperclip at a time." never does. Live figures move to a labelled stats row. |
+| 2026-12-09 | Logo: a capital A bent from one paperclip wire, on a gold tile | Ties the name (aurum) to the unit (the paperclip); legible at 16 px as a favicon. |
+| 2026-12-09 | Product voice: no `[ ]` or monospace labels except addresses | The site is a shop, not developer tooling. |

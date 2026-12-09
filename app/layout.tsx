@@ -5,10 +5,10 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "A paperclip of gold",
+  title: "Aurly · Real gold, one paperclip at a time",
   description: "Own a real paperclip of gold on Solana, ten dollars at a time.",
   openGraph: {
-    title: "A paperclip of gold",
+    title: "Aurly · Real gold, one paperclip at a time",
     description: "Own a real paperclip of gold on Solana, ten dollars at a time.",
   },
 };

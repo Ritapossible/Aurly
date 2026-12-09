@@ -41,8 +41,8 @@ Add `--json` for the full machine-readable result. Every number is fetched live;
 input is the policy file's facts about each issuer, each with a source link.
 
 ## What it does
-1. **First screen:** one paperclip and one sentence, computed live: *"A gram of gold is $121
-   right now. Ten dollars fills a paperclip to 8.3%."* No brand, no chart.
+1. **First screen:** *"Real gold, one paperclip at a time."*, the paperclip, **Fill it**, and a
+   live row: gold per gram, how much of a paperclip $10 fills, and how many tokens were checked.
 2. **Fill it:** about 8 seconds of "Which gold?": the dust count, then each real-looking token
    by name with the reason it was rejected, then the survivor. The full version plays once per
    browser; after that it says "Still Tether Gold." with the log one tap away. The sign button

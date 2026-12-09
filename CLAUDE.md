@@ -28,8 +28,9 @@ Submit on Superteam Earn before **15 Dec 2026, 23:59 UTC**. Results on 22 Dec.
    ("32 tokens") and the gram price are computed from live data.
 5. **No LLM in the pick.** The pick is deterministic, and every step appears in the log.
 6. **Non-custodial.** The app never holds user funds or keys. Swaps go wallet to wallet.
-7. **No brand on the first screen.** It shows the paperclip, one computed sentence and
-   **Fill it**.
+7. **Product voice, timeless headline.** The header carries the Aurly logo (Rita's call, 9 Dec;
+   replaces the earlier no-brand rule). The headline holds no number ("Real gold, one paperclip at
+   a time."); live figures go in the stats row under the buttons. No developer-style `[ ]` labels.
 8. **A recipe with a new skin is disqualified.** Don't drift toward the starter recipes
    (wallet viewer, market agent, screener, issuer comparison table).
 
@@ -64,6 +65,7 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
   Node with NODE_USE_ENV_PROXY=1 COINGECKO_API_KEY=proxy-injected). Issuer check now uses CoinGecko's gold markets.
 - 2026-12-09: front-end rebuilt: KoboX-style layout in e2e-style colours (Space Grotesk + JetBrains Mono,
   self-hosted). Shop state lives in components/ShopContext.tsx.
+- 2026-12-09: logo (components/Logo.tsx, app/icon.svg), neutral headline + stats row, product labels.
 - Next: Day 1 in `docs/PLAN.md`: claim the Analyst key, then the pick script.
 
 ## Working conventions
