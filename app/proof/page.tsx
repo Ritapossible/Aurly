@@ -6,18 +6,11 @@ import { formatPercent, formatUsd } from "@/lib/pick/copy";
 import { solanaRpcUrl } from "@/lib/env";
 import { explorerToken, explorerTx } from "@/lib/explorer";
 import { buildPickResponse } from "@/lib/pick-response";
+import type { ProofFile } from "@/lib/proof";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Proof · A paperclip of gold" };
 
-interface ProofTx {
-  signature: string;
-  type: "buy" | "sell";
-  usd: number;
-  grams: number;
-  date: string;
-  note?: string;
-}
 
 async function statuses(signatures: string[]): Promise<Map<string, string>> {
   const result = new Map<string, string>();
@@ -38,7 +31,7 @@ async function statuses(signatures: string[]): Promise<Map<string, string>> {
 }
 
 export default async function ProofPage() {
-  const transactions = (proofData.transactions as ProofTx[]) ?? [];
+  const transactions = (proofData as ProofFile).transactions ?? [];
   const [data, txStatus] = await Promise.all([
     buildPickResponse().catch(() => null),
     statuses(transactions.map((t) => t.signature)),

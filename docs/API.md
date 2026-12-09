@@ -1,0 +1,145 @@
+# API and front-end contract
+
+Everything the front-end needs from the server, and the client helpers it can reuse. The UI can
+be redesigned freely; these shapes stay stable. Types live in `lib/api.ts` and
+`lib/pick/types.ts`.
+
+All responses are JSON. Errors are always `{ "error": "<a sentence you can show the user>" }`
+with an HTTP status from the table at the end.
+
+## `GET /api/pick`
+The live pick, the full rejection log, and the first-screen sentence. Cached 15 s at the edge.
+
+```ts
+interface PickResponse {
+  pick: PickResult;          // see below
+  offer: string | null;      // "A gram of gold is $121 right now. Ten dollars fills a paperclip to 8.3%."
+  stepUsd: number;           // 10: what one "Fill it" tap spends
+  winnerInfo: { canMint: boolean | null; canFreeze: boolean | null; holders: number | null } | null;
+  attribution: string;       // "Data by CoinGecko API": show it wherever the data appears
+  checkedAt: string;         // ISO time the pick was computed
+  stale: boolean;            // true: sources are failing; this is the last good result (≤ 15 min old)
+}
+```
+
+`PickResult` fields the UI uses:
+
+| Field | Meaning |
+| --- | --- |
+| `reference.usdPerGram`, `reference.usdPerTroyOunce` | CoinGecko's gold price |
+| `candidates` | How many Solana tokens were checked |
+| `dust.count`, `dust.line` | "36 tokens called gold aren't priced like gold." (show as one line) |
+| `rejected[]` | Named rejections in display order: `name`, `symbol`, `reason` (a ready sentence), `stage`, `issuer`, `priceUsd`, `liquidityUsd`, `mint`, `source` |
+| `winner` | The survivor or `null`: `name`, `symbol`, `issuer`, `mint`, `decimals`, `unit` (`troy_oz` or `gram`), `trackingGap` (signed fraction), `step.gramsOut` (grams per $10), `step.buyCost`, `step.sellCost` |
+| `rankingIdle` | `true` when one or no token passed, so "most gold per dollar" decided nothing. Say so. |
+| `checks.issuer` | `coingecko-rwa-tickers` or `policy-file` |
+| `warnings[]` | Non-fatal notes from the run |
+
+When `winner` is `null`, nothing can be bought: show the log and say no token passes right now.
+When `stale` is `true`, show "Checked N minutes ago" from `checkedAt`. Buying still works only
+while the server can refresh (see 503 below).
+
+## `POST /api/swap`
+An **unsigned** versioned transaction for the user's wallet to sign. The server never signs.
+
+Buy (the server always buys the live pick's mint; any `mint` sent is ignored):
+```json
+{ "wallet": "<base58 address>", "direction": "buy", "usd": 10 }
+```
+`usd` must be 1–500.
+
+Sell (any allocated-gold mint in `data/gold-policy.json`, so holdings stay sellable if the pick
+changes):
+```json
+{ "wallet": "<base58 address>", "direction": "sell", "mint": "<mint>", "amount": "2661" }
+```
+`amount` is a string of base units, e.g. the `amount` from `/api/holdings`. Decimals are read on
+the server; a `decimals` field is ignored.
+
+Response:
+```ts
+interface SwapResponse {
+  direction: "buy" | "sell";
+  mint: string; symbol: string;
+  transaction: string;           // base64 VersionedTransaction, unsigned
+  lastValidBlockHeight: number;  // for confirmation
+  usdIn: number; usdOut: number; // dollars in (buy) or out (sell)
+  tokensIn: string; tokensOut: string; // base units
+  grams: number;                 // grams bought or sold
+  cost: number;                  // all-in cost vs CoinGecko's gold price, fraction (0.0005 = 0.05%)
+  usdPerGram: number;
+  warning: string | null;        // sell only: a sentence when it returns noticeably less than gold
+}
+```
+
+Before returning, the server checks that:
+- the buy costs at most 1% over gold;
+- Jupiter's quote is exactly the requested trade with 0.5% slippage;
+- the transaction's fee payer is the user's wallet, it needs no other signature, and it isn't
+  already signed.
+
+Selling is never blocked on price, so the user can always leave; a poor price comes back as
+`warning`.
+
+Limit: 20 requests a minute per client.
+
+## `GET /api/holdings?wallet=<address>`
+Read from Solana RPC. Limit: 60 requests a minute per client.
+
+```ts
+interface HoldingsResponse {
+  wallet: string;
+  sol: number;    // for fees; warn if very low
+  usdc: number;
+  gold: Array<{ mint; symbol; name; amount: string; decimals; grams; worthUsd }>;
+  usdPerGram: number;
+}
+```
+
+## `GET /api/health`
+Configuration and pick-cache status; calls no outside service. `200` when healthy, `503` when
+the pick has failed and nothing recent can be shown.
+
+```json
+{ "ok": true, "coingeckoPlan": "public", "onchainSource": "geckoterminal", "rpc": "public",
+  "policyVersion": 1, "pick": { "lastGoodAt": "…", "ageSeconds": 12, "lastFailureAt": null, "lastError": null } }
+```
+
+## Status codes
+| Status | When | Show |
+| --- | --- | --- |
+| 400 | Bad wallet, direction, amount or mint | The `error` sentence |
+| 409 | Buy would cost > 1% over gold; no token passes; no route | The `error` sentence; offer a smaller amount for cost |
+| 413 | Body over 2 KB | — |
+| 429 | Rate limit; `Retry-After` header in seconds | "Too many requests" |
+| 502 | Jupiter returned an unexpected quote or transaction; it was not used | Ask to try again |
+| 503 | Live data unavailable (for a trade: no pick under 2 minutes old) | Ask to try again in a minute |
+
+## Buying from the client
+```ts
+import { signAndSend, confirm, explainError } from "@/lib/client/transactions";
+import { recordBuy, recordSell, readLedger, costBasisFor } from "@/lib/client/ledger";
+
+const res = await fetch("/api/swap", {
+  method: "POST",
+  body: JSON.stringify({ wallet: publicKey.toBase58(), direction: "buy", usd: 10 }),
+});
+const swap: SwapResponse = await res.json();                        // on !res.ok: show swap.error
+const sent = await signAndSend(wallet, connection, swap.transaction); // phase: signing
+await confirm(connection, sent, swap.lastValidBlockHeight);           // phase: confirming
+recordBuy(publicKey.toBase58(), {
+  signature: sent.signature, mint: swap.mint, grams: swap.grams, usd: swap.usdIn, at: new Date().toISOString(),
+});
+// On any thrown error: show explainError(error).
+```
+
+`components/Shop.tsx` is the working reference for the whole flow: phases, errors, the low
+USDC/SOL notes, and refreshing holdings after confirmation.
+
+## Copy helpers (`lib/pick/copy.ts`)
+`formatUsd`, `formatPercent`, `offerSentence`, `ownedSentence`, `dustLine`, `gapSentence`,
+`unitPhrase`, `paperclipShare` (grams → 0–1 fill for the paperclip). Use them so numbers read
+the same everywhere.
+
+## Explorer links (`lib/explorer.ts`)
+`explorerTx(signature)`, `explorerToken(mint)`: Solscan.

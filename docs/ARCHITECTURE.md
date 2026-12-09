@@ -67,7 +67,9 @@ bought" and flagged in the verify output, so a new issuer is noticed rather than
 bought.
 
 ### Caching
-`/api/pick` caches the result for about 60 seconds per process. The depth stage always re-runs
+`/api/pick` caches the result for about 60 seconds per process and keeps the last good result:
+pages may show it for up to 15 minutes when sources fail (marked `stale`), trades only within 2
+minutes, and a failed refresh backs off 20 seconds before retrying (`lib/pick/live.ts`). The depth stage always re-runs
 against a fresh quote at the user's actual amount, just before the transaction is built.
 
 ## Buying and selling
@@ -92,6 +94,10 @@ against a fresh quote at the user's actual amount, just before the transaction i
 | `GET /api/pick` | The current pick plus the full log, and the gram price |
 | `POST /api/swap` | Fresh depth check and an unsigned swap transaction |
 | `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL for the wallet |
+| `GET /api/health` | Sources in use and pick-cache status |
+
+Shapes: `docs/API.md`. Swap checks (`lib/swap.ts`): quote matches the request; transaction is
+unsigned, paid for by the user, one signer; sell decimals read server-side.
 
 `/proof` is a server-rendered page, not an API route.
 

@@ -23,3 +23,7 @@ not by editing an old one.
 | 2026-12-09 | **DGLD assessed: allocated gold, too thin** | Policy file lists it as one troy ounce of allocated gold (Gold Token SA, MKS PAMP). Jupiter liquidity was about $1K on 9 Dec, so it fails depth. Tether Gold stays the only survivor; the ranking stays idle. |
 | 2026-12-09 | Holdings from Solana RPC, not `/onchain/wallets/{address}/balances` | Exact balances, both token programs, no key needed. |
 | 2026-12-09 | Works without a key: public CoinGecko API + GeckoTerminal | Judges can run `npm run verify` with nothing set up. The Analyst key adds the RWA tickers issuer check. |
+| 2026-12-09 | **Serve the last good pick when sources fail**: up to 15 min for display, 2 min for trades | A keyless deploy will hit CoinGecko rate limits during judging. Showing a slightly old, labelled price is better than an error; trading on one is not. |
+| 2026-12-09 | **Check every Jupiter quote and transaction** before returning it | The server hands the user a transaction to sign. It must be exactly the trade asked for, paid by the user, with no other signer. |
+| 2026-12-09 | Never block a sell on price; warn instead | The user must always be able to leave. |
+| 2026-12-09 | /proof entries come from `npm run proof:add`, which reads the chain | Hand-typed amounts could overclaim. |

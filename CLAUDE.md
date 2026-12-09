@@ -57,6 +57,9 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
 - 2026-12-09: Days 1–5 built: pick engine, verify script, API routes, wallet, Jupiter swap,
   collapse, owned state, drawer, /proof. Runs without a key (public API + GeckoTerminal).
   Still needed: Analyst key, RPC URL, real mainnet buys for /proof, video, submission.
+- 2026-12-09: backend hardened (stale-tolerant pick cache, swap checks, rate limits), /api/health,
+  `npm run probe`, `npm run proof:add`, CI, docs/API.md. 69 tests. Front-end redesign next, from
+  the user's UI design; keep the API shapes in docs/API.md.
 - Next: Day 1 in `docs/PLAN.md`: claim the Analyst key, then the pick script.
 
 ## Working conventions

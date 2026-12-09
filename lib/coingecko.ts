@@ -50,12 +50,12 @@ interface JsonApiOne<A> {
   data: { id: string; attributes: A };
 }
 
-function cgHeaders(): Record<string, string> {
+export function cgHeaders(): Record<string, string> {
   const config = coinGeckoConfig();
   return config.keyHeader && config.key ? { [config.keyHeader]: config.key } : {};
 }
 
-function cgUrl(path: string): string {
+export function cgUrl(path: string): string {
   return `${coinGeckoConfig().baseUrl}${path}`;
 }
 

@@ -1,0 +1,169 @@
+/**
+ * Prepares an unsigned USDC ↔ gold swap for the user's wallet. Server only; never signs.
+ *
+ * Nothing from the client is trusted beyond the wallet address, the direction and the amount:
+ * the mint to buy comes from the live pick, token decimals come from Jupiter's token list, and
+ * Jupiter's quote and transaction are both checked before they are returned.
+ */
+import { VersionedTransaction, type PublicKey } from "@solana/web3.js";
+import { POLICY, SLIPPAGE_BPS, USDC_DECIMALS, USDC_MINT } from "./constants";
+import { formatPercent } from "./pick/copy";
+import { goldPolicy } from "./pick/policy";
+import type { PickSnapshot } from "./pick/live";
+import { parsePublicKey } from "./solana";
+import { fromBaseUnits, gramsPerUnit, usdcBaseUnits } from "./units";
+import type { JupiterQuote, SwapTransaction } from "./jupiter";
+import type { SwapResponse } from "./api";
+
+export const MIN_BUY_USD = 1;
+export const MAX_BUY_USD = 500;
+
+export interface SwapDeps {
+  /** The pick to trade against; must be recent. */
+  pick(): Promise<PickSnapshot>;
+  quote(inputMint: string, outputMint: string, amount: bigint): Promise<JupiterQuote>;
+  build(quote: JupiterQuote, userPublicKey: string): Promise<SwapTransaction>;
+  /** The mint's decimals from a trusted source, or null if unknown. */
+  decimals(mint: string): Promise<number | null>;
+}
+
+/** A request the server refuses, with the HTTP status and a sentence for the user. */
+export class SwapRejected extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "SwapRejected";
+  }
+}
+
+/** Jupiter returned something other than what was asked for. Never shown to the user as a trade. */
+export class UnsafeSwapError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = "UnsafeSwapError";
+  }
+}
+
+/** The quote must be exactly the trade requested, with no looser slippage than ours. */
+export function checkQuote(quote: JupiterQuote, inputMint: string, outputMint: string, amount: bigint): void {
+  if (quote.inputMint !== inputMint) throw new UnsafeSwapError(`Quote input mint ${quote.inputMint}, expected ${inputMint}`);
+  if (quote.outputMint !== outputMint) throw new UnsafeSwapError(`Quote output mint ${quote.outputMint}, expected ${outputMint}`);
+  if (quote.inAmount !== amount.toString()) throw new UnsafeSwapError(`Quote in amount ${quote.inAmount}, expected ${amount}`);
+  if (!/^\d+$/.test(quote.outAmount) || BigInt(quote.outAmount) <= 0n) throw new UnsafeSwapError("Quote out amount is empty");
+  if (!(quote.slippageBps <= SLIPPAGE_BPS)) throw new UnsafeSwapError(`Quote slippage ${quote.slippageBps} bps`);
+}
+
+/**
+ * The transaction must be unsigned, paid for by the user's wallet, and need no signature but
+ * theirs. Anything else would mean a third party is part of the trade.
+ */
+export function checkTransaction(base64: string, wallet: PublicKey): void {
+  let tx: VersionedTransaction;
+  try {
+    tx = VersionedTransaction.deserialize(Buffer.from(base64, "base64"));
+  } catch {
+    throw new UnsafeSwapError("Swap transaction does not deserialize");
+  }
+  const { header, staticAccountKeys } = tx.message;
+  if (!staticAccountKeys[0]?.equals(wallet)) throw new UnsafeSwapError("Fee payer is not the user's wallet");
+  if (header.numRequiredSignatures !== 1) {
+    throw new UnsafeSwapError(`Transaction needs ${header.numRequiredSignatures} signatures`);
+  }
+  if (tx.signatures.some((sig) => sig.some((byte) => byte !== 0))) {
+    throw new UnsafeSwapError("Transaction arrived already signed");
+  }
+}
+
+function field(body: unknown, key: string): unknown {
+  return body && typeof body === "object" ? (body as Record<string, unknown>)[key] : undefined;
+}
+
+export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapResponse> {
+  const wallet = parsePublicKey(field(body, "wallet"));
+  if (!wallet) throw new SwapRejected(400, "That isn't a Solana wallet address.");
+  const direction = field(body, "direction");
+  if (direction !== "buy" && direction !== "sell") throw new SwapRejected(400, "direction must be buy or sell.");
+
+  if (direction === "buy") {
+    const usd = Number(field(body, "usd"));
+    if (!Number.isFinite(usd) || usd < MIN_BUY_USD || usd > MAX_BUY_USD) {
+      throw new SwapRejected(400, `Buy between $${MIN_BUY_USD} and $${MAX_BUY_USD}.`);
+    }
+    const { result: pick } = await deps.pick();
+    const winner = pick.winner;
+    if (!winner) throw new SwapRejected(409, "No gold token passes every check right now, so nothing can be bought.");
+    const usdPerGram = pick.reference.usdPerGram;
+
+    const amount = usdcBaseUnits(usd);
+    const quote = await deps.quote(USDC_MINT, winner.mint, amount);
+    checkQuote(quote, USDC_MINT, winner.mint, amount);
+    const grams = fromBaseUnits(quote.outAmount, winner.decimals) * gramsPerUnit(winner.unit);
+    const cost = usd / (grams * usdPerGram) - 1;
+    if (cost > POLICY.maxBuyCost) {
+      throw new SwapRejected(
+        409,
+        `Buying $${usd} right now would cost ${formatPercent(cost)} more than gold's price. Try a smaller amount.`,
+      );
+    }
+    const tx = await deps.build(quote, wallet.toBase58());
+    checkTransaction(tx.swapTransaction, wallet);
+    return {
+      direction,
+      mint: winner.mint,
+      symbol: winner.symbol,
+      transaction: tx.swapTransaction,
+      lastValidBlockHeight: tx.lastValidBlockHeight,
+      usdIn: usd,
+      usdOut: 0,
+      tokensIn: quote.inAmount,
+      tokensOut: quote.outAmount,
+      grams,
+      cost,
+      usdPerGram,
+      warning: null,
+    };
+  }
+
+  // Sell: any allocated-gold product in the policy file, so holdings stay sellable if the pick changes.
+  const mint = field(body, "mint");
+  const entry = goldPolicy.tokens.find((t) => t.mint === mint && t.kind === "allocated_gold" && t.unit);
+  if (!entry || !entry.unit) throw new SwapRejected(400, "That token can't be sold here.");
+  const rawAmount = field(body, "amount");
+  if (typeof rawAmount !== "string" || !/^[1-9]\d{0,24}$/.test(rawAmount)) {
+    throw new SwapRejected(400, "amount must be a positive whole number of base units.");
+  }
+  const decimals = await deps.decimals(entry.mint);
+  if (decimals === null) throw new SwapRejected(409, "There's no route for that trade right now.");
+
+  const { result: pick } = await deps.pick();
+  const usdPerGram = pick.reference.usdPerGram;
+  const amount = BigInt(rawAmount);
+  const quote = await deps.quote(entry.mint, USDC_MINT, amount);
+  checkQuote(quote, entry.mint, USDC_MINT, amount);
+  const usdOut = fromBaseUnits(quote.outAmount, USDC_DECIMALS);
+  const grams = fromBaseUnits(amount, decimals) * gramsPerUnit(entry.unit);
+  const cost = 1 - usdOut / (grams * usdPerGram);
+  const tx = await deps.build(quote, wallet.toBase58());
+  checkTransaction(tx.swapTransaction, wallet);
+  return {
+    direction,
+    mint: entry.mint,
+    symbol: entry.symbol,
+    transaction: tx.swapTransaction,
+    lastValidBlockHeight: tx.lastValidBlockHeight,
+    usdIn: 0,
+    usdOut,
+    tokensIn: quote.inAmount,
+    tokensOut: quote.outAmount,
+    grams,
+    cost,
+    usdPerGram,
+    // Selling is never blocked (you can always leave), but a poor price is said plainly.
+    warning:
+      cost > POLICY.maxSellCost
+        ? `Selling this right now returns ${formatPercent(cost)} less than gold's price.`
+        : null,
+  };
+}

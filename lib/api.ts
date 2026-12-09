@@ -14,6 +14,10 @@ export interface PickResponse {
   stepUsd: number;
   winnerInfo: WinnerInfo | null;
   attribution: string;
+  /** When the pick was computed (ISO). */
+  checkedAt: string;
+  /** True when live sources are failing and this is the last good result (at most 15 minutes old). */
+  stale: boolean;
 }
 
 export interface SwapResponse {
@@ -31,6 +35,8 @@ export interface SwapResponse {
   /** All-in cost against CoinGecko's gold price, as a fraction. */
   cost: number;
   usdPerGram: number;
+  /** A plain sentence when a sell would return noticeably less than gold's price; otherwise null. */
+  warning: string | null;
 }
 
 export interface HoldingsResponse {

@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "verify": "tsx scripts/pick.ts",
-    "check": "npm run typecheck && npm run test"
+    "check": "npm run typecheck && npm run test",
+    "probe": "tsx scripts/probe.ts",
+    "proof:add": "tsx scripts/proof-add.ts"
   },
   "dependencies": {
     "@solana/wallet-adapter-base": "^0.9.28",

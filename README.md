@@ -16,6 +16,7 @@ git clone https://github.com/Ritapossible/Aurly.git && cd Aurly
 npm install
 npm run verify        # the live pick and rejection log, in the terminal. No wallet, no key.
 npm run check         # type check + unit tests
+npm run probe         # which data sources this setup reaches (CoinGecko, GeckoTerminal, Jupiter, RPC)
 npm run build && npm start   # then open http://localhost:3000 and http://localhost:3000/proof
 ```
 
@@ -129,6 +130,32 @@ npm run build && npm start
 | `GET /api/pick` | Current pick, full log, gram price, drawer facts |
 | `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned transaction and figures |
 | `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
+| `GET /api/health` | Data sources in use and the pick cache's age; no outside calls |
+
+Full request and response shapes: [docs/API.md](docs/API.md).
+
+### Scripts
+| Command | What it does |
+| --- | --- |
+| `npm run verify` | The live pick and rejection log (`--json` for machine output) |
+| `npm run probe` | Status and latency of every data source; shows whether a CoinGecko key unlocks the RWA issuer check |
+| `npm run proof:add -- <signature>` | Reads a confirmed swap from Solana and records it for /proof (`--note "…"`, `--dry-run`) |
+| `npm run check` | Type check and tests |
+
+## Safety
+- **Non-custodial.** The server only builds unsigned transactions; the user's wallet signs.
+- **The client chooses nothing that matters.** A buy always goes to the live pick's mint; sells
+  are limited to allocated gold in the policy file; token decimals come from the server.
+- **Jupiter is checked, not trusted.** The quote must match the requested mints and amount at
+  0.5% slippage, and the transaction must be unsigned, paid for by the user's wallet, and need no
+  other signature. Anything else is refused (HTTP 502).
+- **Cost guard.** A buy costing more than 1% over CoinGecko's gold price is refused; a poor sell
+  price is never blocked but is stated.
+- **Stale data.** If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes,
+  marked as such). Trades need a pick under 2 minutes old.
+- **Rate limits** per client on `/api/swap` (20/min) and `/api/holdings` (60/min).
+- **Proof can't overclaim.** `proof:add` records what the chain shows the signer's balances did,
+  and refuses failed or non-USDC transactions.
 
 ## Layout
 ```
@@ -138,16 +165,20 @@ lib/pick/         engine, policy, copy (shared by the site and scripts/pick.ts)
 lib/coingecko.ts  CoinGecko and GeckoTerminal client
 lib/jupiter.ts    quotes and swap transactions
 lib/solana.ts     balances
+lib/swap.ts       swap preparation and safety checks
+lib/proof.ts      reads a confirmed swap's balance changes for /proof
+lib/rate-limit.ts per-client limits
 lib/client/       browser purchase record, signing and confirmation
 data/             gold-policy.json, proof-transactions.json
-scripts/pick.ts   npm run verify
-tests/            vitest
+scripts/          pick.ts (verify), probe.ts, proof-add.ts
+tests/            vitest, including a real mainnet transaction fixture
 ```
 
 ## Docs
 - [Pitch](docs/PITCH.md)
 - [Plan](docs/PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [API and front-end contract](docs/API.md)
 - [Decisions](docs/DECISIONS.md)
 - [Research](docs/RESEARCH.md)
 

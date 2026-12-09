@@ -49,7 +49,8 @@ Build window ends **15 Dec 2026, 23:59 UTC**. Track: **Consumer Apps**. Tick box
 
 ### Day 7, Mon 15 Dec: rehearse and submit
 - [ ] Give the README alone to a fresh AI agent, twice; fix whatever it trips on.
-- [ ] Fresh-eyes attack review: try to make the pick buy the wrong token.
+- [x] Fresh-eyes attack review: try to make the pick buy the wrong token. (9 Dec: client mint ignored, sell decimals
+      server-side, Jupiter quote and transaction checked, rate limits; see DECISIONS.)
 - [ ] Post on X tagging @coingecko_api and @superteam.
 - [ ] Submit on Superteam Earn, Consumer Apps track, **before 23:59 UTC**.
 

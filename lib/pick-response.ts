@@ -2,7 +2,7 @@
 import { ATTRIBUTION, STEP_USD } from "./constants";
 import { getOnchainTokenInfo } from "./coingecko";
 import { offerSentence } from "./pick/copy";
-import { currentPick } from "./pick/live";
+import { pickForDisplay } from "./pick/live";
 import type { PickResponse, WinnerInfo } from "./api";
 
 const infoCache = new Map<string, { at: number; info: WinnerInfo }>();
@@ -22,7 +22,8 @@ async function winnerInfo(mint: string): Promise<WinnerInfo | null> {
 }
 
 export async function buildPickResponse(): Promise<PickResponse> {
-  const pick = await currentPick();
+  const snapshot = await pickForDisplay();
+  const pick = snapshot.result;
   const winner = pick.winner;
   return {
     pick,
@@ -30,6 +31,8 @@ export async function buildPickResponse(): Promise<PickResponse> {
     stepUsd: STEP_USD,
     winnerInfo: winner ? await winnerInfo(winner.mint) : null,
     attribution: ATTRIBUTION,
+    checkedAt: new Date(snapshot.at).toISOString(),
+    stale: snapshot.stale,
   };
 }
 

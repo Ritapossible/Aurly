@@ -73,6 +73,18 @@ export async function getJupiterTokens(mints: string[]): Promise<Map<string, Jup
   return result;
 }
 
+const decimalsCache = new Map<string, number>();
+
+/** A mint's decimals from Jupiter's token list. Decimals never change, so they're cached for good. */
+export async function getTokenDecimals(mint: string): Promise<number | null> {
+  const hit = decimalsCache.get(mint);
+  if (hit !== undefined) return hit;
+  const token = (await getJupiterTokens([mint])).get(mint);
+  if (!token || !Number.isInteger(token.decimals)) return null;
+  decimalsCache.set(mint, token.decimals);
+  return token.decimals;
+}
+
 /** An exact-in quote. Throws NotTradableError when Jupiter has no route. */
 export async function getQuote(inputMint: string, outputMint: string, amount: bigint): Promise<JupiterQuote> {
   const url =

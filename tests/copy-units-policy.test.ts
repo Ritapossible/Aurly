@@ -91,3 +91,20 @@ describe("authorityFlag", async () => {
     expect(authorityFlag(null)).toBeNull();
   });
 });
+
+describe("collectSolanaAddresses", () => {
+  it("finds Solana mints anywhere in a tickers-like response, ignoring other strings", async () => {
+    const { collectSolanaAddresses } = await import("@/lib/coingecko");
+    const body = {
+      tickers: [
+        { base: "XAUT0", platform: "solana", contract_address: "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P" },
+        { base: "PAXG", platform: "ethereum", contract_address: "0x45804880de22913dafe09f4980848ece6ecbaf78" },
+        { nested: [["5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB"]], name: "Tether Gold" },
+      ],
+    };
+    expect([...collectSolanaAddresses(body)].sort()).toEqual([
+      "5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB",
+      "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+    ]);
+  });
+});
