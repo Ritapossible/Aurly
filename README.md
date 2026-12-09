@@ -25,6 +25,11 @@ npm run probe         # which data sources this setup reaches (CoinGecko, GeckoT
 npm run build && npm start   # then open http://localhost:3000 and http://localhost:3000/proof
 ```
 
+No wallet? Open **https://aurly.vercel.app/?demo=1** for the example saver (Ada in Lagos, saving
+for a 4 g ring, live prices), and press **Run these against the live server** on
+**https://aurly.vercel.app/proof** to watch the server refuse a look-alike token, a non-gold sell
+and an oversized buy.
+
 `npm run verify` runs the same code as the website and prints every Solana token called gold,
 why each was rejected, and the one that survived. A run on 9 Dec 2026 (abridged):
 
@@ -58,7 +63,15 @@ input is the policy file's facts about each issuer, each with a source link.
    and what it's worth now. **Sell back** returns it to USDC the same way.
 5. **What you're actually buying:** issuer, mint with explorer link, gap to gold's price, and who
    can freeze the token.
-6. **/proof:** the live log as a table, plus real mainnet transactions with their onchain status.
+6. **/proof:** the live log as a table, real mainnet transactions in plain sentences with their
+   onchain status, and "Try to break it": live requests the server must refuse.
+7. **Save for a goal:** pick a ring (about 4 g), a chain (about 10 g), a one-ounce coin, or any
+   weight. The goal shows as a chain of paperclips, one per gram, with what's left in today's
+   money and the weeks it takes at $10 a week. A **saving day** adds a weekly reminder to your own
+   calendar; nothing is bought without you. At a quarter, half, three quarters and the whole goal,
+   a **progress card** can be shared (grams only, never the wallet).
+8. **Your currency:** prices in naira, cedis, shillings, rupees and 15 more, from CoinGecko's
+   exchange rates, chosen from your browser's region. Buying stays in USDC.
 
 ## The pick
 Deterministic, no LLM. Same inputs, same output. Code: `lib/pick/engine.ts`.
@@ -92,6 +105,7 @@ CoinGecko is the source of every price and every candidate.
 | `/rwas/gold/tickers` | Issuer-backed Solana mints (Analyst plan; the policy file is used without it) |
 | `/onchain/networks/solana/tokens/multi/{addresses}` | Onchain price and pool reserves for every candidate |
 | `/onchain/networks/solana/tokens/{address}/info` | Holders, mint and freeze authority for the drawer |
+| `/exchange_rates` | Prices in the visitor's own currency (naira, cedis, rupees and more) |
 
 The key is read only on the server (`lib/env.ts`, `lib/coingecko.ts`). Without a key, Aurly uses
 the public CoinGecko API and, for onchain data, **GeckoTerminal** (CoinGecko's public onchain

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ATTRIBUTION } from "@/lib/constants";
 import { formatUsd } from "@/lib/pick/copy";
 
@@ -7,27 +8,34 @@ export function Ticker({
   usdPerGram,
   checkedAt,
   stale,
+  localGram = null,
+  extra = null,
 }: {
   usdPerTroyOunce: number | null;
   usdPerGram: number | null;
   checkedAt: string | null;
   stale: boolean;
+  /** The gram price in the visitor's currency, when it isn't US dollars. */
+  localGram?: string | null;
+  extra?: ReactNode;
 }) {
   return (
-    <div className="ticker" role="status">
+    <aside className="ticker" aria-label="Gold price">
       <span className={stale ? "ticker-dot ticker-dot-stale" : "ticker-dot"} aria-hidden="true" />
       {usdPerTroyOunce === null || usdPerGram === null ? (
-        <span>Checking gold&apos;s price…</span>
+        <span role="status">Checking gold&apos;s price…</span>
       ) : (
-        <span>
+        <span role="status">
           Gold {formatUsd(usdPerTroyOunce)} an ounce · {formatUsd(usdPerGram)} a gram
+          {localGram && ` (${localGram})`}
           {stale && checkedAt ? ` · checked ${minutesAgo(checkedAt)}` : " · live"}
         </span>
       )}
+      {extra}
       <a className="ticker-source" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
         {ATTRIBUTION}
       </a>
-    </div>
+    </aside>
   );
 }
 

@@ -1,4 +1,6 @@
+import { Faq } from "@/components/Faq";
 import { Features } from "@/components/Features";
+import { Goals } from "@/components/Goals";
 import { Footer } from "@/components/Footer";
 import { GradientBar } from "@/components/GradientBar";
 import { Hero } from "@/components/Hero";
@@ -33,9 +35,12 @@ export default async function Home() {
         <Marquee />
         <div className="container">
           <GradientBar />
+          <Goals />
+          <GradientBar />
           <Features />
           <GradientBar />
           <WhichGold />
+          <Faq />
           <Principles />
         </div>
       </main>

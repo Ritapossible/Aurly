@@ -94,6 +94,11 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
     const { result: pick } = await deps.pick();
     const winner = pick.winner;
     if (!winner) throw new SwapRejected(409, "No gold token passes every check right now, so nothing can be bought.");
+    // The client never chooses what to buy. Naming any other token is refused, not quietly replaced.
+    const asked = field(body, "mint");
+    if (asked !== undefined && asked !== winner.mint) {
+      throw new SwapRejected(409, `Aurly only buys the token that passes every check: ${winner.name}.`);
+    }
     const usdPerGram = pick.reference.usdPerGram;
 
     const amount = usdcBaseUnits(usd);

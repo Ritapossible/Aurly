@@ -2,8 +2,23 @@
 
 import { formatUsd } from "@/lib/pick/copy";
 import { explorerToken } from "@/lib/explorer";
+import { POLICY } from "@/lib/constants";
 import { useShop } from "./ShopContext";
 import type { Rejection } from "@/lib/pick/types";
+
+/**
+ * How close a rejected token is to passing, for the rules a market can change. Policy
+ * rejections are choices and never "close"; look-alikes have no issuer and never pass.
+ */
+function nextInLine(row: Rejection): { share: number; text: string } | null {
+  if (row.stage !== "depth" || row.liquidityUsd === null) return null;
+  const share = Math.max(0, Math.min(1, row.liquidityUsd / POLICY.minLiquidityUsd));
+  if (share >= 1) return null;
+  return {
+    share,
+    text: `${formatUsd(row.liquidityUsd, { cents: false })} of the ${formatUsd(POLICY.minLiquidityUsd, { cents: false })} of liquidity it needs`,
+  };
+}
 
 const STAGE_TAG: Record<Rejection["stage"], string> = {
   priced: "Price",
@@ -40,6 +55,7 @@ export function WhichGold() {
                 {row.name} <span className="numbered-symbol">{row.symbol}</span>
               </h3>
               <p className="numbered-text">{row.reason}</p>
+              <NextInLine row={row} />
               <p className="numbered-meta">
                 {row.issuer && <>{row.issuer} · </>}
                 {row.priceUsd !== null && <>{formatUsd(row.priceUsd)} · </>}
@@ -75,6 +91,11 @@ export function WhichGold() {
         ))}
       </ol>
 
+      <p className="section-note">
+        The check runs again before every purchase. A token that gains enough liquidity, or loses it, changes the
+        answer here and in what Aurly buys.
+      </p>
+
       {pick.rankingIdle && (
         <p className="section-note">
           If more than one token passed, the one giving the most gold per dollar would win. Today only one passes, so
@@ -82,5 +103,18 @@ export function WhichGold() {
         </p>
       )}
     </section>
+  );
+}
+
+function NextInLine({ row }: { row: Rejection }) {
+  const next = nextInLine(row);
+  if (!next) return null;
+  return (
+    <div className="next-in-line">
+      <div className="next-in-line-bar" aria-hidden="true">
+        <span style={{ width: `${next.share * 100}%` }} />
+      </div>
+      <p className="next-in-line-text">{next.text}</p>
+    </div>
   );
 }

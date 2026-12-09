@@ -1,6 +1,7 @@
 import { Connection } from "@solana/web3.js";
 import proofData from "@/data/proof-transactions.json";
 import { Footer } from "@/components/Footer";
+import { RefusalRoom } from "@/components/RefusalRoom";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Ticker } from "@/components/Ticker";
 import { ATTRIBUTION, POLICY, STEP_USD } from "@/lib/constants";
@@ -151,7 +152,7 @@ export default async function ProofPage() {
         <section>
           <h2>Real transactions</h2>
           {transactions.length === 0 ? (
-            <p className="muted">No demo transactions recorded yet.</p>
+            <p className="muted">No trades recorded yet. Each real buy and sell made through Aurly is added here.</p>
           ) : (
             <div className="table-wrap">
               <table className="log">
@@ -166,12 +167,12 @@ export default async function ProofPage() {
                 <tbody>
                   {transactions.map((t) => (
                     <tr key={t.signature}>
-                      <td>{t.date}</td>
+                      <td>{formatDate(t.date)}</td>
                       <td>
-                        {t.type === "buy" ? "Bought" : "Sold"} {t.grams.toFixed(4)} g for {formatUsd(t.usd)}
-                        {t.note ? ` · ${t.note}` : ""}
+                        {tradeSentence(t)}
+                        {t.note ? <span className="muted"> · {t.note}</span> : null}
                       </td>
-                      <td>{txStatus.get(t.signature) ?? "unknown"}</td>
+                      <td>{statusLabel(txStatus.get(t.signature))}</td>
                       <td>
                         <a className="mono" href={explorerTx(t.signature)} target="_blank" rel="noreferrer">
                           {t.signature.slice(0, 8)}…{t.signature.slice(-8)}
@@ -185,6 +186,14 @@ export default async function ProofPage() {
           )}
         </section>
 
+        <section>
+          <h2>Try to break it</h2>
+          <p className="muted">
+            Requests the server must refuse. Run them yourself: nothing is bought, and no wallet is needed.
+          </p>
+          <RefusalRoom />
+        </section>
+
         <p className="muted">
           <a href="/">← Back to the paperclip</a> · {ATTRIBUTION}
         </p>
@@ -192,4 +201,26 @@ export default async function ProofPage() {
       <Footer />
     </>
   );
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`;
+}
+
+function tradeSentence(t: ProofFile["transactions"][number]): string {
+  const name = t.symbol === "XAUt0" ? "Tether Gold" : (t.symbol ?? "gold");
+  const grams = t.grams >= 1 ? t.grams.toFixed(2) : t.grams.toFixed(3);
+  return t.type === "buy"
+    ? `Bought ${grams} g of ${name} for ${formatUsd(t.usd)}`
+    : `Sold ${grams} g of ${name} back for ${formatUsd(t.usd)}`;
+}
+
+function statusLabel(status: string | undefined): string {
+  if (status === "finalized" || status === "confirmed") return "Confirmed on Solana";
+  if (status === "processed") return "Processing";
+  if (status === "failed") return "Failed";
+  if (status === "not found") return "Not found";
+  return "Unknown";
 }

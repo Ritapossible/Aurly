@@ -2,25 +2,17 @@
  * The link preview shown when Aurly is shared (X, WhatsApp, Telegram, Slack). Static and
  * timeless on purpose: no live price, so a cached preview can never be wrong.
  */
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { MARK_WIRE } from "@/components/Logo";
+import { CLIP_WIRE, clipDash, ogFonts } from "@/lib/og";
 
 export const alt = "Aurly: real gold, one paperclip at a time. Tokenized gold on Solana.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const CLIP_WIRE =
-  "M 50 80 L 50 230 A 20 20 0 0 0 90 230 L 90 55 A 32.5 32.5 0 0 0 25 55 L 25 245 A 40 40 0 0 0 105 245 L 105 110";
-
-async function font(weight: 400 | 600) {
-  const file = join(process.cwd(), "node_modules/@fontsource/space-grotesk/files", `space-grotesk-latin-${weight}-normal.woff`);
-  return readFile(file);
-}
 
 export default async function Image() {
-  const [regular, semibold] = await Promise.all([font(400), font(600)]);
+  const fonts = await ogFonts();
   const bars = Array.from({ length: 122 }, (_, i) => i);
 
   return new ImageResponse(
@@ -101,8 +93,7 @@ export default async function Image() {
                 strokeWidth="8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                pathLength={100}
-                strokeDasharray="38 100"
+                strokeDasharray={clipDash(0.38)}
               />
             </svg>
           </div>
@@ -127,10 +118,7 @@ export default async function Image() {
     ),
     {
       ...size,
-      fonts: [
-        { name: "Space Grotesk", data: regular, weight: 400, style: "normal" },
-        { name: "Space Grotesk", data: semibold, weight: 600, style: "normal" },
-      ],
+      fonts,
     },
   );
 }

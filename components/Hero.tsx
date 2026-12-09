@@ -1,6 +1,8 @@
 "use client";
 
-import { formatPercent, formatUsd, ownedSentence, paperclipShare } from "@/lib/pick/copy";
+import { formatPercent, ownedSentence, paperclipShare } from "@/lib/pick/copy";
+import { formatGrams } from "@/lib/goals";
+import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
 import { explorerTx } from "@/lib/explorer";
 import { Collapse } from "./Collapse";
 import { Paperclip } from "./Paperclip";
@@ -8,7 +10,7 @@ import { phaseLabel, useShop, type Phase } from "./ShopContext";
 
 export function Hero() {
   const shop = useShop();
-  const { data, owned, hasGold, phase, busy, stepUsd, connected, lowUsdc, lowSol, loadError } = shop;
+  const { data, owned, hasGold, phase, busy, stepUsd, connected, lowUsdc, lowSol, loadError, demo, goal, money } = shop;
   const winner = data?.pick.winner ?? null;
 
   // The headline never carries a number, so it can't go stale; live figures sit in the stats row.
@@ -20,8 +22,10 @@ export function Hero() {
   } else if (hasGold && owned) {
     headline = ownedSentence(owned.grams);
     sub =
-      `That's ${owned.grams.toFixed(4)} g, worth ${formatUsd(owned.worth)} right now.` +
-      (owned.paid !== null ? ` You paid ${formatUsd(owned.paid)}.` : "");
+      `That's ${formatGrams(owned.grams)}, worth ${money(owned.worth)} right now.` +
+      (owned.paid !== null ? ` You paid ${money(owned.paid)}.` : "") +
+      (goal ? ` Goal: ${goal.label.toLowerCase()}, ${formatGrams(goal.grams)}.` : "");
+    if (demo) headline = headline.replace(/^You own/, `${DEMO_NAME} owns`);
   } else if (data && !winner) {
     headline = "No gold token passes every check right now.";
     sub = "Nothing can be bought until one does. The list below says why each was turned down.";
@@ -34,8 +38,19 @@ export function Hero() {
   const share = hasGold && owned ? paperclipShare(owned.grams) : 0;
 
   return (
-    <section className="hero" aria-labelledby="hero-title">
+    <section id="top" className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
+        {demo && (
+          <div className="demo-banner" role="status">
+            <p>
+              <strong>Example.</strong> {DEMO_NAME} in {DEMO_PLACE}, saving for a ring. Prices are live; nothing can be
+              bought here.
+            </p>
+            <button type="button" className="link-button" onClick={shop.endDemo}>
+              Close
+            </button>
+          </div>
+        )}
         <p className="eyebrow">Tokenized gold on Solana</p>
         <h1 id="hero-title" className="hero-title">
           {headline}
@@ -43,7 +58,18 @@ export function Hero() {
         <p className="hero-sub">{sub}</p>
 
         <div className="hero-actions">
-          {data ? (
+          {data && demo ? (
+            <>
+              <button type="button" className="button button-primary button-large" onClick={shop.connectWallet}>
+                <span className="button-kicker">Your own goal</span>
+                <span className="button-main">Start yours</span>
+              </button>
+              <a className="button button-dark button-large" href="#goals">
+                <span className="button-kicker">{DEMO_NAME}&apos;s ring</span>
+                <span className="button-main">See the goal</span>
+              </a>
+            </>
+          ) : data ? (
             <>
               <button
                 type="button"
@@ -80,11 +106,24 @@ export function Hero() {
           )}
         </div>
 
+        {data && !demo && !connected && !hasGold && (
+          <p className="hero-alt">
+            <button type="button" className="link-button" onClick={shop.startDemo}>
+              See an example first
+            </button>{" "}
+            · no wallet needed
+          </p>
+        )}
+
+        <p className="hero-promise">
+          No Aurly account. Nobody here can touch your gold: it goes from your wallet to your wallet.
+        </p>
+
         {data && winner && (
           <dl className="stats">
             <div>
               <dt>Gold, per gram</dt>
-              <dd>{formatUsd(data.pick.reference.usdPerGram, { cents: false })}</dd>
+              <dd>{money(data.pick.reference.usdPerGram)}</dd>
             </div>
             <div>
               <dt>${stepUsd} fills</dt>
@@ -99,7 +138,9 @@ export function Hero() {
 
         <PhaseNote phase={phase} />
         {connected && lowUsdc && phase.kind !== "done" && (
-          <p className="note">You need ${stepUsd} of USDC on Solana in this wallet.</p>
+          <p className="note">
+            You need ${stepUsd} of USDC on Solana in this wallet. <a href="#faq-usdc">How to get USDC</a>
+          </p>
         )}
         {connected && lowSol && <p className="note">You also need a little SOL in this wallet for network fees.</p>}
         {data && loadError && <p className="note">{loadError}</p>}
@@ -111,7 +152,11 @@ export function Hero() {
         <div className="hero-glow" aria-hidden="true" />
         <Paperclip share={share} label={hasGold && owned ? ownedSentence(owned.grams) : "A paperclip, about a gram"} />
         <p className="hero-visual-caption">
-          {hasGold && owned ? `${owned.grams.toFixed(4)} g of 1 g` : "1 paperclip ≈ 1 gram"}
+          {hasGold && owned
+            ? goal
+              ? `${formatGrams(owned.grams)} of ${formatGrams(goal.grams)}`
+              : `${formatGrams(owned.grams)} saved`
+            : "1 paperclip ≈ 1 gram"}
         </p>
       </div>
     </section>
@@ -130,7 +175,7 @@ function PhaseNote({ phase }: { phase: Phase }) {
   const verb = phase.direction === "buy" ? "Bought" : "Sold";
   return (
     <p className="note note-success" role="status">
-      {verb} {phase.grams.toFixed(4)} g of gold for {formatUsd(phase.usd)}.{" "}
+      {verb} {formatGrams(phase.grams)} of gold for ${phase.usd.toFixed(2)}.{" "}
       <a href={explorerTx(phase.signature)} target="_blank" rel="noreferrer">
         View transaction
       </a>

@@ -10,6 +10,10 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import type { ApiError, HoldingsResponse, PickResponse, SwapResponse } from "@/lib/api";
 import { costBasisFor, readLedger, recordBuy, recordSell, type Ledger } from "@/lib/client/ledger";
 import { confirm, explainError, signAndSend } from "@/lib/client/transactions";
+import { readCurrency, readGoal, writeCurrency, writeGoal } from "@/lib/client/goal";
+import { currencyForLocales, formatMoney, type FxResponse } from "@/lib/currency";
+import { DEMO_GOAL, DEMO_GRAMS, DEMO_WALLET } from "@/lib/demo";
+import type { Goal } from "@/lib/goals";
 
 export type Direction = "buy" | "sell";
 
@@ -42,10 +46,25 @@ interface ShopState {
   collapseActive: boolean;
   trade(direction: Direction): Promise<void>;
   refreshPick(): Promise<void>;
+  /** The saver's goal (Ada's in the example), or null. */
+  goal: Goal | null;
+  setGoal(goal: Goal | null): void;
+  /** The display currency and its rate per US dollar (1 for USD, or while rates load). */
+  currency: string;
+  setCurrency(code: string): void;
+  fxReady: boolean;
+  /** A US-dollar amount in the display currency. */
+  money(usd: number): string;
+  /** True while showing the read-only example instead of a connected wallet. */
+  demo: boolean;
+  startDemo(): void;
+  endDemo(): void;
+  connectWallet(): void;
 }
 
 const MIN_SOL_FOR_FEES = 0.003;
 const REFRESH_MS = 60_000;
+const FX_REFRESH_MS = 10 * 60_000;
 
 const ShopContext = createContext<ShopState | null>(null);
 
@@ -72,6 +91,41 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [collapseActive, setCollapseActive] = useState(false);
+  const [goal, setGoalState] = useState<Goal | null>(null);
+  const [currency, setCurrencyState] = useState("USD");
+  const [fx, setFx] = useState<FxResponse | null>(null);
+  const [demo, setDemo] = useState(false);
+  const [demoHoldings, setDemoHoldings] = useState<HoldingsResponse | null>(null);
+
+  // Browser-only state, read after the first render so server and client markup match.
+  useEffect(() => {
+    setGoalState(readGoal());
+    setCurrencyState(readCurrency() ?? currencyForLocales(navigator.languages ?? [navigator.language]));
+    if (new URLSearchParams(window.location.search).get("demo") === "1") setDemo(true);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      getJson<FxResponse>("/api/fx")
+        .then((body) => alive && setFx(body))
+        .catch(() => {
+          /* Prices fall back to US dollars. */
+        });
+    void load();
+    const timer = setInterval(load, FX_REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!demo || !DEMO_WALLET) return;
+    getJson<HoldingsResponse>(`/api/holdings?wallet=${DEMO_WALLET}`)
+      .then(setDemoHoldings)
+      .catch(() => setDemoHoldings(null));
+  }, [demo]);
 
   const address = wallet.publicKey?.toBase58() ?? null;
 
@@ -109,6 +163,15 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
 
   // The paperclip counts only gold this shop buys: today's pick, plus anything bought here before.
   const owned = useMemo<Owned | null>(() => {
+    if (demo) {
+      const usdPerGram = data?.pick.reference.usdPerGram ?? 0;
+      if (demoHoldings) {
+        const rows = demoHoldings.gold;
+        const grams = rows.reduce((sum, row) => sum + row.grams, 0);
+        return { rows, grams, worth: grams * usdPerGram, paid: null };
+      }
+      return { rows: [], grams: DEMO_GRAMS, worth: DEMO_GRAMS * usdPerGram, paid: null };
+    }
     if (!holdings) return null;
     const mints = new Set<string>(ledger?.entries.map((e) => e.mint) ?? []);
     if (winner) mints.add(winner.mint);
@@ -116,13 +179,22 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     const grams = rows.reduce((sum, row) => sum + row.grams, 0);
     const worth = rows.reduce((sum, row) => sum + row.worthUsd, 0);
     return { rows, grams, worth, paid: ledger ? costBasisFor(ledger, grams) : null };
-  }, [holdings, ledger, winner]);
+  }, [holdings, ledger, winner, demo, demoHoldings, data]);
 
   const stepUsd = data?.stepUsd ?? 10;
   const busy = phase.kind === "preparing" || phase.kind === "signing" || phase.kind === "confirming";
 
+  const connectWallet = useCallback(() => {
+    setDemo(false);
+    setVisible(true);
+  }, [setVisible]);
+
   const trade = useCallback(
     async (direction: Direction) => {
+      if (demo) {
+        connectWallet();
+        return;
+      }
       if (direction === "buy") setCollapseActive(true);
       if (!wallet.connected || !address) {
         setVisible(true);
@@ -168,8 +240,31 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
         setPhase({ kind: "error", message: explainError(error) });
       }
     },
-    [wallet, address, setVisible, stepUsd, owned, winner, connection, refreshHoldings],
+    [demo, connectWallet, wallet, address, setVisible, stepUsd, owned, winner, connection, refreshHoldings],
   );
+
+  const setGoal = useCallback((next: Goal | null) => {
+    writeGoal(next);
+    setGoalState(next);
+  }, []);
+
+  const setCurrency = useCallback((code: string) => {
+    writeCurrency(code);
+    setCurrencyState(code);
+  }, []);
+
+  const rate = fx?.rates[currency];
+  const shownCurrency = rate ? currency : "USD";
+  const money = useCallback(
+    (usd: number) => formatMoney(usd, shownCurrency, rate ?? 1),
+    [shownCurrency, rate],
+  );
+
+  const startDemo = useCallback(() => {
+    setDemo(true);
+    document.getElementById("top")?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+  const endDemo = useCallback(() => setDemo(false), []);
 
   const value: ShopState = {
     data,
@@ -180,11 +275,21 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     busy,
     stepUsd,
     connected: wallet.connected,
-    lowUsdc: holdings !== null && holdings.usdc < stepUsd,
-    lowSol: holdings !== null && holdings.sol < MIN_SOL_FOR_FEES,
+    lowUsdc: !demo && holdings !== null && holdings.usdc < stepUsd,
+    lowSol: !demo && holdings !== null && holdings.sol < MIN_SOL_FOR_FEES,
     collapseActive,
     trade,
     refreshPick,
+    goal: demo ? DEMO_GOAL : goal,
+    setGoal,
+    currency: shownCurrency,
+    setCurrency,
+    fxReady: fx !== null,
+    money,
+    demo,
+    startDemo,
+    endDemo,
+    connectWallet,
   };
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

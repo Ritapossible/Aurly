@@ -22,7 +22,7 @@ function unsignedTx(payer: PublicKey, extraSigner?: PublicKey): string {
 
 const pick = {
   reference: { usdPerTroyOunce: OZ, usdPerGram: GRAM, lastUpdated: null },
-  winner: { mint: XAUT0, symbol: "XAUt0", decimals: 6, unit: "troy_oz" },
+  winner: { mint: XAUT0, name: "Tether Gold", symbol: "XAUt0", decimals: 6, unit: "troy_oz" },
 } as unknown as PickResult;
 
 /** A quote that echoes the request; `outFor` sets the output for a given input. */
@@ -59,11 +59,13 @@ describe("prepareSwap: buy", () => {
     expect(swap.warning).toBeNull();
   });
 
-  it("ignores any mint the client sends", async () => {
-    const swap = await prepareSwap(
-      { wallet: wallet.toBase58(), direction: "buy", usd: 10, mint: USDC_MINT },
-      deps({ outFor: fairBuy }),
-    );
+  it("refuses a buy that names any token but the pick", async () => {
+    const request = prepareSwap({ wallet: wallet.toBase58(), direction: "buy", usd: 10, mint: USDC_MINT }, deps({ outFor: fairBuy }));
+    await expect(request).rejects.toMatchObject({ name: "SwapRejected", status: 409 });
+  });
+
+  it("accepts a buy that names the pick itself", async () => {
+    const swap = await prepareSwap({ wallet: wallet.toBase58(), direction: "buy", usd: 10, mint: XAUT0 }, deps({ outFor: fairBuy }));
     expect(swap.mint).toBe(XAUT0);
   });
 

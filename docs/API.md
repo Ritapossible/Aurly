@@ -42,7 +42,8 @@ while the server can refresh (see 503 below).
 ## `POST /api/swap`
 An **unsigned** versioned transaction for the user's wallet to sign. The server never signs.
 
-Buy (the server always buys the live pick's mint; any `mint` sent is ignored):
+Buy (the server always buys the live pick's mint; `mint` is optional, and naming any other token is
+refused with 409):
 ```json
 { "wallet": "<base58 address>", "direction": "buy", "usd": 10 }
 ```
@@ -96,6 +97,20 @@ interface HoldingsResponse {
 }
 ```
 
+## `GET /api/fx`
+Units of each supported currency per US dollar, from CoinGecko's `/exchange_rates` (cached ten
+minutes; an hour-old rate is served if CoinGecko is unreachable). Currencies are listed in
+`lib/currency.ts`.
+
+```json
+{ "rates": { "USD": 1, "NGN": 1364.8, "GHS": 11.9, "KES": 130.1 }, "fetchedAt": "…", "attribution": "Data by CoinGecko API" }
+```
+
+## `GET /share/card?g=1.6&of=4&item=ring`
+A 1200 × 630 PNG of a saver's progress toward a goal (`item` is `ring`, `chain`, `coin` or
+`custom`; `of` is 1–50 grams). It holds grams only: no wallet, no money. `/share` with the same
+query is the page that uses it as its link preview.
+
 ## `GET /api/health`
 Configuration and pick-cache status; calls no outside service. `200` when healthy, `503` when
 the pick has failed and nothing recent can be shown.
@@ -109,7 +124,7 @@ the pick has failed and nothing recent can be shown.
 | Status | When | Show |
 | --- | --- | --- |
 | 400 | Bad wallet, direction, amount or mint | The `error` sentence |
-| 409 | Buy would cost > 1% over gold; no token passes; no route | The `error` sentence; offer a smaller amount for cost |
+| 409 | Buy would cost > 1% over gold; no token passes; a buy names another token; no route | The `error` sentence; offer a smaller amount for cost |
 | 413 | Body over 2 KB | — |
 | 429 | Rate limit; `Retry-After` header in seconds | "Too many requests" |
 | 502 | Jupiter returned an unexpected quote or transaction; it was not used | Ask to try again |

@@ -85,7 +85,7 @@ export function Features() {
           )}
         </article>
 
-        <article className="card card-ink">
+        <article id="transparency" className="card card-ink">
           <div className="card-body">
             <p className="eyebrow">Transparency</p>
             <h3 className="card-title">What you&apos;re actually buying</h3>

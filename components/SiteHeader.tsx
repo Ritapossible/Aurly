@@ -6,6 +6,7 @@ import { Logo } from "./Logo";
 import { WalletButton } from "./WalletButton";
 
 const LINKS = [
+  { href: "/#goals", label: "Save for a goal" },
   { href: "/#how", label: "How it works" },
   { href: "/#which-gold", label: "Which gold?" },
   { href: "/proof", label: "Proof" },

@@ -15,9 +15,11 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
    `"rpc": "custom"`.
 3. Make two or three real $10 buys (and one sell) on the live site. For each, run
    `npm run proof:add -- <signature>`, commit and push. They will then appear on /proof.
-4. Record the video (script below), upload it (YouTube unlisted or Loom), and add the link above
+4. Check https://aurly.vercel.app/?demo=1 (the example saver) and press "Run these against the
+   live server" on /proof; both should work on the live site.
+5. Record the video (script below), upload it (YouTube unlisted or Loom), and add the link above
    and to the README.
-5. Paste a link to the share image into https://www.opengraph.xyz to check the preview.
+6. Paste a link to the share image into https://www.opengraph.xyz to check the preview.
 
 ## Superteam Earn submission
 
@@ -37,6 +39,12 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > Jupiter. It shows every rejection in plain words, then buys the survivor with USDC, $10 at a
 > time. A paperclip weighs about a gram, so the paperclip on screen fills as you buy.
 >
+> People don't want to buy gold once; they want to save. So Aurly saves toward something real:
+> a ring (about 4 g), a chain, a one-ounce coin. The goal shows as a chain of paperclips, priced
+> in your own currency, with a weekly saving day in your calendar and a progress card to share
+> at each milestone. A jeweller's savings plan holds your money for a year; with Aurly you own
+> the gold from the first week and can sell it any day.
+>
 > Aurly never holds funds or keys: the server builds an unsigned Jupiter transaction, checks it,
 > and your own wallet signs it. You can sell back to USDC at any time.
 >
@@ -50,7 +58,8 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > `/rwas/markets?ids=gold` gives the gold reference price. `/rwas/gold/tickers` (Analyst plan)
 > shows which tokens have real gold markets behind them. `/onchain/networks/solana/tokens/multi`
 > gives each candidate's onchain price and pool reserves, and `/onchain/.../tokens/{address}/info`
-> gives holders and mint and freeze authority for the "What you're buying" panel.
+> gives holders and mint and freeze authority for the "What you're buying" panel. `/exchange_rates`
+> prices everything in the visitor's own currency (naira, cedis, shillings, rupees and more).
 
 **How it uses Solana:**
 
@@ -84,14 +93,14 @@ plays in full once per browser; use a fresh profile or private window).
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00–0:15 | Home page, paperclip empty | "This is Aurly. A paperclip weighs about a gram. Aurly lets you own one in real gold on Solana, ten dollars at a time." |
+| 0:00–0:15 | Home page, prices in naira, paperclip empty | "This is Aurly. A paperclip weighs about a gram. Aurly lets you save in real gold on Solana, ten dollars at a time, priced in your own money." |
 | 0:15–0:35 | Scroll slowly to "Which gold?" | "The hard part isn't the buying. Dozens of Solana tokens are called gold, and most of them aren't." |
 | 0:35–1:05 | Connect wallet, press **Fill it**; the sequence plays | "Before every purchase Aurly checks every one of them with CoinGecko data. Most aren't even priced like gold. This one is real but too thin to sell back. This one is a share of a fund. This one is real gold with a yield programme attached, and we chose not to buy that. One is left: Tether Gold." |
 | 1:05–1:30 | Wallet approval, confirmation, paperclip fills | "Aurly never holds my money. The server builds the swap through Jupiter, checks it costs no more than one percent over gold's price, and my wallet signs it. And the paperclip fills." |
-| 1:30–1:50 | Open "Show the facts" | "Here's exactly what I bought: the issuer, the mint, how far it is from gold's price, and who can freeze it, all from CoinGecko's onchain data." |
-| 1:50–2:10 | Press **Sell**, sign | "And I can sell it back to USDC whenever I want, the same way." |
-| 2:10–2:35 | /proof page | "Everything is checkable. The proof page shows the live log and every real trade made through Aurly, with its status on Solana." |
-| 2:35–2:55 | Terminal: `npm run verify` | "And the pick isn't AI. It's the same rules every time. Anyone can run this command with no wallet and no key and get the same answer." |
+| 1:30–1:55 | "Save for a goal": pick the ring, show the chain, set Friday, Add to calendar | "Why come back? Because people save toward something. Ada in Lagos is saving for a ring: four grams, four paperclips. Every Friday her calendar reminds her, and she owns the gold from the first week. A jeweller's plan would hold her money for a year." |
+| 1:55–2:05 | Press **Sell**, sign | "And it's mine to sell back to USDC any day." |
+| 2:05–2:35 | /proof: the log, then **Run these against the live server** | "Everything is checkable. Here's every trade made through Aurly, on Solana. And here's the server refusing what it must: a look-alike gold token, selling something that isn't gold, a five-thousand-dollar buy." |
+| 2:35–2:55 | Terminal: `npm run verify` | "And the pick isn't AI. Same rules every time. Anyone can run this with no wallet and no key." |
 | 2:55–3:00 | Back to the home page | "Aurly. Real gold, one paperclip at a time." |
 
 Keep the cursor still while talking, and cut any wait for the wallet popup in editing.
