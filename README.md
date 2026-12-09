@@ -9,6 +9,11 @@ rejected.
 
 Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consumer Apps track).
 
+**Live:** https://aurly.vercel.app · **Proof:** https://aurly.vercel.app/proof
+
+It installs as an app from the browser menu ("Add to Home Screen"), and links shared on X,
+Telegram or Discord show a preview card.
+
 ## For judges: check it in 5 minutes
 
 ```bash
@@ -181,5 +186,6 @@ tests/            vitest, including a real mainnet transaction fixture
 - [API and front-end contract](docs/API.md)
 - [Decisions](docs/DECISIONS.md)
 - [Research](docs/RESEARCH.md)
+- [Submission kit](docs/SUBMISSION.md)
 
 Data by CoinGecko API. Not investment advice. Tokenized gold may not be offered where you live.

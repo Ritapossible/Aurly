@@ -12,7 +12,7 @@
   --line-strong: #2b2b2b;
   --text: #f4f4f4;
   --muted: #8e8e8e;
-  --dim: #5a5a5a;
+  --dim: #787878;
   --green: #4ade80;
   --green-soft: #22c55e;
   --green-card: #4ade80;
@@ -82,7 +82,7 @@ code,
 }
 
 .eyebrow-dark {
-  color: #065f2b;
+  color: #04502a;
 }
 
 .eyebrow-light {
@@ -1251,4 +1251,35 @@ code,
   .ticker-dot {
     animation: none;
   }
+}
+
+/* ---------- 404 and error pages ---------- */
+
+.status-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 120px 20px 96px;
+  min-height: 60vh;
+}
+
+.status-title {
+  margin: 0;
+  font-size: clamp(2.6rem, 7vw, 4.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+}
+
+.status-text {
+  margin: 20px 0 0;
+  font-size: 1.2rem;
+  color: var(--muted);
+  max-width: 46ch;
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
 }

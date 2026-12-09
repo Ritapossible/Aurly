@@ -11,7 +11,7 @@ import { buildPickResponse } from "@/lib/pick-response";
 import type { ProofFile } from "@/lib/proof";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Proof · Aurly" };
+export const metadata = { title: "Proof", description: "Every token called gold on Solana, checked live, and every real trade made through Aurly." };
 
 async function statuses(signatures: string[]): Promise<Map<string, string>> {
   const result = new Map<string, string>();

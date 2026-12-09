@@ -66,7 +66,10 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
 - 2026-12-09: front-end rebuilt: KoboX-style layout in e2e-style colours (Space Grotesk + JetBrains Mono,
   self-hosted). Shop state lives in components/ShopContext.tsx.
 - 2026-12-09: logo (components/Logo.tsx, app/icon.svg), neutral headline + stats row, product labels.
-- Next: Day 1 in `docs/PLAN.md`: claim the Analyst key, then the pick script.
+- 2026-12-09: live at https://aurly.vercel.app (no env vars yet). Launch polish: share image
+  (app/opengraph-image.tsx), PWA manifest and icons, 404 and error pages, robots and sitemap,
+  axe audit clean on /, /proof and 404. Submission kit in docs/SUBMISSION.md.
+- Next: Vercel env vars, real $10 buys into /proof, video, X post, submit by 15 Dec 23:59 UTC.
 
 ## Working conventions
 - **Rita is the only contributor.** Every commit is authored and committed as
