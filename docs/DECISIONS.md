@@ -19,3 +19,7 @@ not by editing an old one.
 | 2026-12-08 | Cost basis from the browser record only; no wallet PnL on screen | `/pnl` covers the wallet's whole history, which would give two "you paid" figures. |
 | 2026-12-08 | Cut the second-paperclip rollover | A $10 buyer never reaches 100%. |
 | 2026-12-08 | Repo and listing name **Aurly**; no brand on the first screen | Free on GitHub and CoinGecko at the time of checking. Paperclip, Touchstone, Gram, Sliver and Latch all collide. |
+| 2026-12-09 | **Depth rule is all-in cost, not price impact**: $10 in and straight back out each within 1% of CoinGecko's gold price | Jupiter's price impact ignores pool fees and a premium the pool carries. Measuring against the reference catches both and says exactly what the user loses. |
+| 2026-12-09 | **DGLD assessed: allocated gold, too thin** | Policy file lists it as one troy ounce of allocated gold (Gold Token SA, MKS PAMP). Jupiter liquidity was about $1K on 9 Dec, so it fails depth. Tether Gold stays the only survivor; the ranking stays idle. |
+| 2026-12-09 | Holdings from Solana RPC, not `/onchain/wallets/{address}/balances` | Exact balances, both token programs, no key needed. |
+| 2026-12-09 | Works without a key: public CoinGecko API + GeckoTerminal | Judges can run `npm run verify` with nothing set up. The Analyst key adds the RWA tickers issuer check. |

@@ -53,7 +53,10 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
   free tier. **Unverified until the Analyst key is in hand.**
 
 ## Status
-- 2026-12-08: pitch final (v5). Repo created with planning docs. No code yet.
+- 2026-12-08: pitch final (v5). Repo created with planning docs.
+- 2026-12-09: Days 1–5 built: pick engine, verify script, API routes, wallet, Jupiter swap,
+  collapse, owned state, drawer, /proof. Runs without a key (public API + GeckoTerminal).
+  Still needed: Analyst key, RPC URL, real mainnet buys for /proof, video, submission.
 - Next: Day 1 in `docs/PLAN.md`: claim the Analyst key, then the pick script.
 
 ## Working conventions

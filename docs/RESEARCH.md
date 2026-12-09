@@ -36,10 +36,11 @@ Sources: public CoinGecko API, GeckoTerminal API, Jupiter quote and token APIs.
 | VNX Gold (VNXAU) | `9TPL8droGJ7jThsq4momaoz6uhTcvX2SeMqipoPmNa8R` | 1 gram | ~$42K (Jupiter) | set / set | Too thin |
 | XAUm (Matrixdock) | `5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB` | 1 troy oz; Jupiter-verified, `rwa` | ~$44K (Jupiter) | — | Too thin |
 | PAXG (on Solana) | `5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW` | 1 troy oz | $886 (Jupiter, Grok) to $176K (GeckoTerminal, Claude) | not reported | Too thin (re-check) |
-| DGLD | `dg1dmo6NZNagkwB6EAfUeaco6CFXFLRhb1KCrsqXTVz` | Priced like an ounce | $604K reserves, $12K daily volume | — | **Not yet assessed: add to policy file** |
+| DGLD | `dg1dmo6NZNagkwB6EAfUeaco6CFXFLRhb1KCrsqXTVz` | 1 troy oz, allocated (Gold Token SA) | $604K reserves (GeckoTerminal) but ~$1K on Jupiter (9 Dec) | — | Too thin |
 | "Gold" (XAU) | `Eh36AX4m5CwyCHHcAy95oWRop2EMYVJbLQq7q77hsX9N` | Look-alike at $0.0000238 | $9.9K | none / none | Dust |
 
-**Open item:** DGLD (Gold Token SA) appeared in Claude's first scan priced like an ounce with
+**Resolved 9 Dec:** DGLD was added to the policy file and fails depth on Jupiter liquidity
+(about $1K). Tether Gold stays the only survivor. Original note: DGLD (Gold Token SA) appeared in Claude's first scan priced like an ounce with
 $604K of reserves, and neither review assessed it. Check it on Day 1. If it is plain allocated
 gold and deep enough, Tether Gold is no longer the only survivor and the ranking rule runs.
 

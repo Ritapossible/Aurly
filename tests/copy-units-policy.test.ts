@@ -81,3 +81,13 @@ describe("collectSolanaAddresses", () => {
     expect([...found].sort()).toEqual(["AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P", "dg1dmo6NZNagkwB6EAfUeaco6CFXFLRhb1KCrsqXTVz"]);
   });
 });
+
+describe("authorityFlag", async () => {
+  const { authorityFlag } = await import("@/lib/coingecko");
+  it("reads yes/no and addresses", () => {
+    expect(authorityFlag("yes")).toBe(true);
+    expect(authorityFlag("no")).toBe(false);
+    expect(authorityFlag("BQcdHdAQW1hczDbBi9hiegXAR7A98Q9jx3X3iBBBDiq4")).toBe(true);
+    expect(authorityFlag(null)).toBeNull();
+  });
+});

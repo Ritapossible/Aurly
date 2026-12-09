@@ -36,8 +36,9 @@ export interface OnchainToken {
 
 export interface OnchainTokenInfo {
   address: string;
-  mintAuthority: string | null;
-  freezeAuthority: string | null;
+  /** Whether someone can still mint or freeze the token; null when the API doesn't say. */
+  canMint: boolean | null;
+  canFreeze: boolean | null;
   holders: number | null;
   gtScore: number | null;
 }
@@ -168,11 +169,19 @@ export async function getOnchainTokenInfo(address: string): Promise<OnchainToken
   const a = body.data.attributes;
   return {
     address: a.address,
-    mintAuthority: a.mint_authority,
-    freezeAuthority: a.freeze_authority,
+    canMint: authorityFlag(a.mint_authority),
+    canFreeze: authorityFlag(a.freeze_authority),
     holders: toNumber(a.holders?.count),
     gtScore: toNumber(a.gt_score),
   };
+}
+
+/** The onchain API reports authority as "yes"/"no", or as an address. Normalise to a boolean. */
+export function authorityFlag(value: string | null | undefined): boolean | null {
+  if (value === null || value === undefined || value === "") return null;
+  const v = value.trim().toLowerCase();
+  if (v === "no" || v === "none" || v === "false") return false;
+  return true;
 }
 
 function onchainHeaders(): Record<string, string> {

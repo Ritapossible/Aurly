@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **design, not yet built.** Anything marked **unverified** depends on the Analyst key.
+Status: **built (9 Dec 2026).** Anything marked **unverified** depends on the Analyst key.
 
 ## Overview
 
@@ -13,7 +13,7 @@ First screen ─────── GET /api/pick ────────▶ lib
 Fill it ───────────── POST /api/swap ──────▶ re-check depth at amount, build tx ───┘
   wallet adapter  ◀── unsigned tx ──────────
   Phantom signs ─────────────────────────────────────────────────────────────────────▶ Solana RPC
-Owned state ───────── GET /api/holdings ───▶ /onchain/wallets/{addr}/balances ──────▶ CoinGecko
+Owned state ───────── GET /api/holdings ───▶ getParsedTokenAccountsByOwner ─────────▶ Solana RPC
   + localStorage purchase record (amount, price paid, signature)
 ```
 
@@ -37,7 +37,7 @@ Deterministic. Same inputs, same output. Each stage returns survivors plus log e
 | 2. Priced like gold | `/onchain/networks/solana/tokens/multi/{addresses}` and `/rwas/markets?ids=gold` | Unit price within **2%** of one troy ounce or one gram of gold | Counted, not listed: "N tokens called gold aren't priced like gold." |
 | 3. Issuer | `/rwas/issuers/{id}` (**unverified**) | Maps to the `gold` RWA through a listed issuer | "Priced like gold, but no issuer behind it." |
 | 4. Policy | `data/gold-policy.json` | One fixed weight of allocated gold, **no programme attached** | Fund share: "A share of a gold fund, not a gram of gold." Programme: "One ounce of allocated gold, and the issuer also runs a yield programme. We buy the ounce with nothing attached. This was a choice, not a price." |
-| 5. Depth | Jupiter quote at the user's amount, both directions; pool liquidity | Price impact **< 0.5%** buying and selling back; liquidity **≥ $100K** | "Real gold, too thin to sell back." |
+| 5. Depth | Jupiter quote at the user's amount, both directions; pool liquidity | $10 in and straight back out each cost **≤ 1%** against CoinGecko's gold price; liquidity **≥ $100K** | "Real gold, too thin to sell back." |
 | 6. Choose | Survivors | Most gold per dollar after impact. **Idle today: one survivor.** | — |
 
 Stage 2 tests prices only against an ounce and a gram. Fund shares (GLDx, GLDon) don't match
@@ -80,7 +80,8 @@ against a fresh quote at the user's actual amount, just before the transaction i
    `{ signature, grams, usdPaid, pricePerGram, time }` in localStorage, keyed by wallet.
 
 ## Owned state
-- **Amount held:** `/onchain/wallets/{address}/balances` (XAUt0 balance → grams).
+- **Amount held:** Solana RPC `getParsedTokenAccountsByOwner` (Token and Token-2022) → grams.
+  The CoinGecko wallet endpoint was dropped: RPC is exact, free and needs no key.
 - **What you paid:** the localStorage record only. Wallet PnL isn't shown, because it covers
   the wallet's whole history.
 - **Worth now:** grams × the current gram price.
@@ -90,18 +91,19 @@ against a fresh quote at the user's actual amount, just before the transaction i
 | --- | --- |
 | `GET /api/pick` | The current pick plus the full log, and the gram price |
 | `POST /api/swap` | Fresh depth check and an unsigned swap transaction |
-| `GET /api/holdings?wallet=` | XAUt0 balance for the wallet |
-| `GET /api/proof` | Live log plus the list of recorded demo transactions |
+| `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL for the wallet |
+
+`/proof` is a server-rendered page, not an API route.
 
 ## Environment variables (`.env.example`)
 | Name | Purpose |
 | --- | --- |
 | `COINGECKO_API_KEY` | Analyst-plan key. Server only. |
-| `COINGECKO_API_BASE` | `https://pro-api.coingecko.com/api/v3` |
+| `COINGECKO_API_PLAN` | `demo` for a Demo key; empty for Pro. No key at all → public API + GeckoTerminal |
 | `SOLANA_RPC_URL` | Mainnet RPC (the public endpoint is rate-limited; use a free-tier provider) |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | Same or a public one, for the wallet adapter |
 
-## File layout (planned)
+## File layout (planned; see README for the built layout)
 ```
 app/            pages: / (paperclip), /proof
 app/api/        pick, swap, holdings, proof

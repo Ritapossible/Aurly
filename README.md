@@ -9,23 +9,140 @@ rejected.
 
 Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consumer Apps track).
 
-> **Status: in development.** Submission due 15 Dec 2026. The sections below are filled in
-> as each part ships.
-
 ## For judges: check it in 5 minutes
-*Coming with Day 1: `npm run verify` prints the live pick and the rejection log, no wallet
-needed.*
 
-## Setup
-*Coming with Day 2.* Copy `.env.example` to `.env.local` and add a CoinGecko API key.
+```bash
+git clone https://github.com/Ritapossible/Aurly.git && cd Aurly
+npm install
+npm run verify        # the live pick and rejection log, in the terminal. No wallet, no key.
+npm run check         # type check + unit tests
+npm run build && npm start   # then open http://localhost:3000 and http://localhost:3000/proof
+```
+
+`npm run verify` runs the same code as the website and prints every Solana token called gold,
+why each was rejected, and the one that survived. A run on 9 Dec 2026 (abridged):
+
+```
+Gold reference: $3,756 per troy ounce, $121 per gram
+Candidates: 47 Solana tokens called gold or listed in the policy file
+  · 36 tokens called gold aren't priced like gold.
+  ✗ GOLD    ORO GOLD          One ounce of allocated gold, and the issuer also runs optional
+                              staking and leasing for yield. We buy the ounce with nothing
+                              attached. This was a choice, not a price.
+  ✗ DGLD    DGLD              Real gold, too thin to sell back.
+  ✗ XAUm    Matrixdock Gold   Real gold, too thin to sell back.
+  ✗ GLDx    Gold xStock       A share of a gold fund, not a gram of gold.
+  …
+  ✓ XAUt0   Tether Gold       The only one left standing.
+```
+
+Add `--json` for the full machine-readable result. Every number is fetched live; the only fixed
+input is the policy file's facts about each issuer, each with a source link.
+
+## What it does
+1. **First screen:** one paperclip and one sentence, computed live: *"A gram of gold is $121
+   right now. Ten dollars fills a paperclip to 8.3%."* No brand, no chart.
+2. **Fill it:** about 8 seconds of "Which gold?": the dust count, then each real-looking token
+   by name with the reason it was rejected, then the survivor. The full version plays once per
+   browser; after that it says "Still Tether Gold." with the log one tap away. The sign button
+   never waits on it.
+3. **Buy:** the server builds an unsigned Jupiter transaction (USDC → the picked token) for your
+   wallet; your wallet signs it. Aurly never holds funds or keys.
+4. **Own it:** the paperclip fills to your grams, with what you paid (from this browser's record)
+   and what it's worth now. **Sell back** returns it to USDC the same way.
+5. **What you're actually buying:** issuer, mint with explorer link, gap to gold's price, and who
+   can freeze the token.
+6. **/proof:** the live log as a table, plus real mainnet transactions with their onchain status.
+
+## The pick
+Deterministic, no LLM. Same inputs, same output. Code: `lib/pick/engine.ts`.
+
+| Stage | Rule | Rejection line |
+| --- | --- | --- |
+| Candidates | Every CoinGecko coin with a Solana address and "gold" in its name or symbol, plus every product in `data/gold-policy.json` | — |
+| Priced like gold | Unit price within **2%** of one troy ounce or one gram of gold | Counted: "N tokens called gold aren't priced like gold." |
+| Issuer | A listed issuer behind it (CoinGecko RWA tickers with an Analyst key; the policy file otherwise) | "Priced like gold, but no issuer behind it." |
+| Policy | One fixed weight of allocated gold, nothing attached | Fund share / programme lines |
+| Depth | Jupiter liquidity **≥ $100K**; $10 in and straight back out each within **1%** of gold's price | "Real gold, too thin to sell back." |
+| Choose | Most gold per dollar | — |
+
+**The ranking is idle today.** Only Tether Gold passes every check, so "most gold per dollar"
+decides nothing. The site and this README say so rather than claim the ranking made the pick.
+
+**ORO GOLD is excluded by policy, not by price.** It is real, verified gold whose issuer also
+runs optional yield programmes. Aurly buys the ounce with nothing attached; the log calls that a
+choice.
+
+**Mint and freeze authority never cause a rejection.** The real gold tokens keep both; the
+look-alikes checked have neither. The drawer states the fact plainly instead.
 
 ## How CoinGecko API is used
-*Planned:* candidate gold tokens, the gold reference price, issuer mapping, onchain prices and
-liquidity, and wallet balances. See `docs/ARCHITECTURE.md`.
+CoinGecko is the source of every price and every candidate.
+
+| Endpoint | Used for |
+| --- | --- |
+| `/coins/list?include_platform=true` | Every token called gold that has a Solana address |
+| `/rwas/markets?ids=gold` | The gold reference price per ounce and per gram |
+| `/rwas/gold/tickers` | Issuer-backed Solana mints (Analyst plan; the policy file is used without it) |
+| `/onchain/networks/solana/tokens/multi/{addresses}` | Onchain price and pool reserves for every candidate |
+| `/onchain/networks/solana/tokens/{address}/info` | Holders, mint and freeze authority for the drawer |
+
+The key is read only on the server (`lib/env.ts`, `lib/coingecko.ts`). Without a key, Aurly uses
+the public CoinGecko API and, for onchain data, **GeckoTerminal** (CoinGecko's public onchain
+API, same response shape). `npm run verify` prints which one it used.
+
+"Data by CoinGecko API" appears wherever the data does.
 
 ## How Solana is used
-*Planned:* wallet connection, mainnet USDC ↔ gold swaps through Jupiter, signed by the user's own
-wallet, and onchain balances.
+- **Wallets:** `@solana/wallet-adapter` with Wallet Standard (Phantom, Solflare, Backpack and
+  others are detected automatically).
+- **Swaps:** Jupiter (`lite-api.jup.ag/swap/v1`) quotes and builds a versioned transaction for
+  the user's public key; the user's wallet signs and sends it to mainnet. The server re-checks
+  the quote against gold's price before building it and refuses (HTTP 409) if it costs too much.
+- **Balances:** Solana RPC (`getParsedTokenAccountsByOwner`, both token programs) for gold held,
+  USDC, and SOL for fees.
+- **Proof:** `/proof` reads the status of each recorded transaction from RPC.
+
+## Setup
+
+Requires Node 20.9+.
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Needed? | Purpose |
+| --- | --- | --- |
+| `COINGECKO_API_KEY` | Optional | Pro/Analyst key. Turns on the RWA tickers issuer check. |
+| `COINGECKO_API_PLAN` | Optional | Set to `demo` if the key is a Demo key |
+| `SOLANA_RPC_URL` | Recommended | Server-side mainnet RPC for balances and /proof. The public endpoint rate-limits. |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | Recommended | RPC the wallet uses to send and confirm. Use a free-tier provider. |
+
+```bash
+npm run dev      # development
+npm run build && npm start
+```
+
+### Routes
+| Route | Purpose |
+| --- | --- |
+| `GET /api/pick` | Current pick, full log, gram price, drawer facts |
+| `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned transaction and figures |
+| `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
+
+## Layout
+```
+app/              / (paperclip), /proof, api/pick, api/swap, api/holdings
+components/       Paperclip, Collapse, Shop, Drawer, WalletButton
+lib/pick/         engine, policy, copy (shared by the site and scripts/pick.ts)
+lib/coingecko.ts  CoinGecko and GeckoTerminal client
+lib/jupiter.ts    quotes and swap transactions
+lib/solana.ts     balances
+lib/client/       browser purchase record, signing and confirmation
+data/             gold-policy.json, proof-transactions.json
+scripts/pick.ts   npm run verify
+tests/            vitest
+```
 
 ## Docs
 - [Pitch](docs/PITCH.md)
@@ -34,4 +151,4 @@ wallet, and onchain balances.
 - [Decisions](docs/DECISIONS.md)
 - [Research](docs/RESEARCH.md)
 
-Data by CoinGecko API. Not investment advice.
+Data by CoinGecko API. Not investment advice. Tokenized gold may not be offered where you live.

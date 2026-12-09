@@ -11,39 +11,39 @@ Build window ends **15 Dec 2026, 23:59 UTC**. Track: **Consumer Apps**. Tick box
       Record the real response shapes in `docs/RESEARCH.md`.
 - [ ] Confirm whether `/rwas/gold/market_chart` gives an underlying gold reference, or only the
       tokenized-market price.
-- [ ] `lib/pick/` module: candidates → priced like gold → issuer → policy → depth → choose.
-- [ ] `scripts/pick.ts`: prints the log (dust count, named rejections with reasons, survivor).
+- [x] `lib/pick/` module: candidates → priced like gold → issuer → policy → depth → choose.
+- [x] `scripts/pick.ts`: prints the log (dust count, named rejections with reasons, survivor).
       Runs with `npm run verify`. **This is the judges' check.**
-- [ ] Commit `data/gold-policy.json` (unit and programme facts per issuer-backed token, each
+- [x] Commit `data/gold-policy.json` (unit and programme facts per issuer-backed token, each
       with a source link).
 
 ### Day 2, Wed 10 Dec: the app shell and the first screen
-- [ ] Next.js + TypeScript + Tailwind scaffold; server routes for CoinGecko calls.
-- [ ] Solana wallet adapter (Phantom).
-- [ ] First screen: one paperclip, the computed sentence ("A gram of gold is $X right now. Ten
+- [x] Next.js + TypeScript + plain CSS (no Tailwind) scaffold; server routes for CoinGecko calls.
+- [x] Solana wallet adapter (Phantom).
+- [x] First screen: one paperclip, the computed sentence ("A gram of gold is $X right now. Ten
       dollars fills a paperclip to Y%."), **Fill it**.
 
 ### Day 3, Thu 11 Dec: the swap
-- [ ] Jupiter quote and swap transaction (server builds it, the wallet signs it).
+- [x] Jupiter quote and swap transaction (server builds it, the wallet signs it).
 - [ ] Real mainnet buys of $1 to $10; save the signatures for `/proof`.
-- [ ] Fill meter computed from the quote; sell-back to USDC.
+- [x] Fill meter computed from the quote; sell-back to USDC.
 
 ### Day 4, Fri 12 Dec: the collapse
-- [ ] About 8 seconds, grouped: one dust line with the live count, then one line for each named
+- [x] About 8 seconds, grouped: one dust line with the live count, then one line for each named
       rejection, then the survivor.
-- [ ] The sign button never waits on the animation.
-- [ ] Full version once per browser; afterwards "Still Tether Gold", log one tap away. Replay
+- [x] The sign button never waits on the animation.
+- [x] Full version once per browser; afterwards "Still Tether Gold", log one tap away. Replay
       the full version if the pick changes.
 
 ### Day 5, Sat 13 Dec: owned state, drawer and proof
-- [ ] Browser record of each purchase (amount, price paid, signature), keyed by wallet.
-- [ ] Holdings from `/onchain/wallets/{address}/balances`. No wallet PnL on screen.
-- [ ] "What you're actually buying" drawer: issuer, mint with explorer link, gap to gold, the
+- [x] Browser record of each purchase (amount, price paid, signature), keyed by wallet.
+- [x] Holdings from Solana RPC (changed from the CoinGecko wallet endpoint). No wallet PnL on screen.
+- [x] "What you're actually buying" drawer: issuer, mint with explorer link, gap to gold, the
       authority sentence, full log, CoinGecko attribution.
-- [ ] `/proof` page: every real transaction plus the live log.
+- [x] `/proof` page: every real transaction plus the live log.
 
 ### Day 6, Sun 14 Dec: README and video
-- [ ] README sections: setup, `env.example`, "For judges: check it in 5 minutes", "How CoinGecko
+- [x] README sections: setup, `env.example`, "For judges: check it in 5 minutes", "How CoinGecko
       API is used", "How Solana is used", the pick policy, "the ranking is idle today", the field.
 - [ ] Demo video under 3 minutes, viewable by anyone with the link.
 
@@ -63,11 +63,11 @@ Build window ends **15 Dec 2026, 23:59 UTC**. Track: **Consumer Apps**. Tick box
 ## Submission checklist (from the organisers' "Before you submit")
 - [ ] Works end to end; a judge can run it from the README.
 - [ ] CoinGecko API data is a core part of the product.
-- [ ] Uses Solana (wallet connection, transactions, onchain data).
+- [x] Uses Solana (wallet connection, transactions, onchain data).
 - [ ] Public GitHub repo with setup steps, `.env.example` (no real keys), "How CoinGecko API is
       used", "How Solana is used".
 - [ ] Demo video under 3 minutes, viewable by anyone with the link.
-- [ ] "Data by CoinGecko API" wherever the data appears.
+- [x] "Data by CoinGecko API" wherever the data appears.
 - [ ] Post on X tagging @coingecko_api and @superteam.
 - [ ] Submitted through the hackathon listing on Superteam Earn.
 
