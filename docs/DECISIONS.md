@@ -27,3 +27,5 @@ not by editing an old one.
 | 2026-12-09 | **Check every Jupiter quote and transaction** before returning it | The server hands the user a transaction to sign. It must be exactly the trade asked for, paid by the user, with no other signer. |
 | 2026-12-09 | Never block a sell on price; warn instead | The user must always be able to leave. |
 | 2026-12-09 | /proof entries come from `npm run proof:add`, which reads the chain | Hand-typed amounts could overclaim. |
+| 2026-12-09 | **Issuer check from CoinGecko's gold markets, mapped by coin id** | With the Analyst key, `/rwas/gold/tickers` returns exchange markets keyed by `coin_id` (no mints). Mapping ids through `/coins/list` gives the Solana mints of XAUt0, PAXG, XAUm, DGLD and VNXAU, which matches the policy file independently. |
+| 2026-12-09 | Policy reasons are checked before the issuer check | ORO and the fund shares aren't in CoinGecko's gold markets; "not mapped to gold" would hide the true reason. |

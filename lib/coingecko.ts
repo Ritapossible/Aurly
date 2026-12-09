@@ -98,19 +98,49 @@ export async function getGoldReference(): Promise<GoldReference> {
   return { usdPerTroyOunce: price, lastUpdated: gold?.tokenized_market_data?.last_updated ?? null };
 }
 
+const TICKER_PAGE_LIMIT = 10;
+
+interface GoldTicker {
+  coin_id?: string | null;
+  is_anomaly?: boolean;
+  is_stale?: boolean;
+}
+
 /**
- * Solana addresses that CoinGecko's RWA tickers map to gold. Returns null when the plan in use
- * can't call the endpoint (it needs a paid plan), so callers can say which check was used.
+ * Solana addresses of the coins CoinGecko's RWA tickers trade as gold. The tickers are exchange
+ * markets keyed by CoinGecko coin id, so each id is mapped to its Solana address through
+ * `/coins/list`. Returns null when the plan in use can't call the endpoint (it needs a paid plan),
+ * so callers can say which check was used.
  */
 export async function getGoldTickerMints(): Promise<Set<string> | null> {
   if (coinGeckoConfig().plan === "public") return null;
+  const coinIds = new Set<string>();
+  const addresses = new Set<string>();
   try {
-    const body = await fetchJson<unknown>(cgUrl("/rwas/gold/tickers"), { headers: cgHeaders() });
-    return collectSolanaAddresses(body);
+    for (let page = 1; page <= TICKER_PAGE_LIMIT; page++) {
+      const body = await fetchJson<{ tickers?: GoldTicker[] }>(cgUrl(`/rwas/gold/tickers?page=${page}`), {
+        headers: cgHeaders(),
+      });
+      const tickers = body.tickers ?? [];
+      for (const t of tickers) if (t.coin_id && !t.is_anomaly) coinIds.add(t.coin_id);
+      // If CoinGecko ever adds contract addresses to tickers, take them directly too.
+      collectSolanaAddresses(tickers, addresses);
+      if (tickers.length < 100) break;
+    }
   } catch (error) {
     if (isAccessDenied(error)) return null;
     throw error;
   }
+  return mintsForCoinIds(coinIds, await getCoinsList(), addresses);
+}
+
+/** Solana addresses of the given CoinGecko coin ids, added to `into`. */
+export function mintsForCoinIds(coinIds: Set<string>, coins: CoinListItem[], into = new Set<string>()): Set<string> {
+  for (const coin of coins) {
+    const mint = coin.platforms?.solana;
+    if (mint && coinIds.has(coin.id)) into.add(mint);
+  }
+  return into;
 }
 
 const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;

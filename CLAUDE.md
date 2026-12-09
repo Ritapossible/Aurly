@@ -60,6 +60,8 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
 - 2026-12-09: backend hardened (stale-tolerant pick cache, swap checks, rate limits), /api/health,
   `npm run probe`, `npm run proof:add`, CI, docs/API.md. 69 tests. Front-end redesign next, from
   the user's UI design; keep the API shapes in docs/API.md.
+- 2026-12-09: Analyst key active (saved as a proxy credential in the cloud environment; in this sandbox run
+  Node with NODE_USE_ENV_PROXY=1 COINGECKO_API_KEY=proxy-injected). Issuer check now uses CoinGecko's gold markets.
 - Next: Day 1 in `docs/PLAN.md`: claim the Analyst key, then the pick script.
 
 ## Working conventions

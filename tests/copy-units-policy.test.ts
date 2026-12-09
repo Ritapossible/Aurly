@@ -108,3 +108,17 @@ describe("collectSolanaAddresses", () => {
     ]);
   });
 });
+
+describe("mintsForCoinIds", () => {
+  it("maps CoinGecko coin ids from the gold tickers to their Solana addresses", async () => {
+    const { mintsForCoinIds } = await import("@/lib/coingecko");
+    const coins: import("@/lib/coingecko").CoinListItem[] = [
+      { id: "tether-gold", symbol: "xaut", name: "Tether Gold", platforms: { ethereum: "0x68749665ff8d2d112fa859aa293f07a622782f38" } },
+      { id: "tether-gold-tokens", symbol: "xaut0", name: "Tether Gold Tokens", platforms: { solana: "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P" } },
+      { id: "gold-11", symbol: "gold", name: "ORO GOLD", platforms: { solana: "GoLDppdjB1vDTPSGxyMJFqdnj134yH6Prg9eqsGDiw6A" } },
+    ];
+    expect([...mintsForCoinIds(new Set(["tether-gold", "tether-gold-tokens"]), coins)]).toEqual([
+      "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+    ]);
+  });
+});

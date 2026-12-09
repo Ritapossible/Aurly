@@ -209,7 +209,29 @@ describe("runPick", () => {
       policy,
     );
     expect(result.checks.issuer).toBe("coingecko-rwa-tickers");
-    expect(result.rejected.find((r) => r.mint === MINTS.plain2)?.reason).toBe("CoinGecko doesn't map this token to gold.");
+    expect(result.rejected.find((r) => r.mint === MINTS.plain2)?.reason).toBe("CoinGecko's gold markets don't include this token.");
+    expect(result.winner?.mint).toBe(MINTS.plain);
+  });
+
+  it("keeps the policy reason for programme and fund tokens that CoinGecko's tickers skip", async () => {
+    const policy = policyWith([
+      { mint: MINTS.plain },
+      { mint: MINTS.yieldy, programme: "optional staking" },
+      { mint: MINTS.fund, kind: "fund_share", unit: null },
+    ]);
+    const result = await runPick(
+      sources({
+        tickerMints: new Set([MINTS.plain]),
+        prices: { [MINTS.plain]: OZ, [MINTS.yieldy]: OZ },
+        liquidity: { [MINTS.plain]: 500_000 },
+        gramsPerTen: { [MINTS.plain]: fairGrams * 0.999 },
+      }),
+      policy,
+    );
+    expect(result.checks.issuer).toBe("coingecko-rwa-tickers");
+    const reason = (mint: string) => result.rejected.find((r) => r.mint === mint)?.reason;
+    expect(reason(MINTS.yieldy)).toContain("This was a choice, not a price.");
+    expect(reason(MINTS.fund)).toBe("A share of a gold fund, not a gram of gold.");
     expect(result.winner?.mint).toBe(MINTS.plain);
   });
 

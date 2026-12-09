@@ -126,10 +126,7 @@ export async function runPick(sources: PickSources, policy: GoldPolicy, now = ne
 
   const toDepth: Array<{ entry: PolicyEntry; unit: GoldUnit; price: number; gap: number }> = [];
   for (const entry of inPlay) {
-    if (tickerMints && !tickerMints.has(entry.mint)) {
-      reject(entry, "issuer", "CoinGecko doesn't map this token to gold.");
-      continue;
-    }
+    // Policy first: these reasons are the true ones even when CoinGecko's gold tickers skip the token.
     if (entry.kind === "fund_share") {
       reject(entry, "policy", "A share of a gold fund, not a gram of gold.");
       continue;
@@ -142,6 +139,10 @@ export async function runPick(sources: PickSources, policy: GoldPolicy, now = ne
         `${unitPhrase(unit)} of allocated gold, and the issuer also runs ${entry.programme}. ` +
           `We buy the ${unit === "troy_oz" ? "ounce" : "gram"} with nothing attached. This was a choice, not a price.`,
       );
+      continue;
+    }
+    if (tickerMints && !tickerMints.has(entry.mint)) {
+      reject(entry, "issuer", "CoinGecko's gold markets don't include this token.");
       continue;
     }
     const price = onchain.get(entry.mint)?.priceUsd ?? null;

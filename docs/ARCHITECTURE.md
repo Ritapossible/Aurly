@@ -1,6 +1,7 @@
 # Architecture
 
-Status: **built (9 Dec 2026).** Anything marked **unverified** depends on the Analyst key.
+Status: **built (9 Dec 2026).** Analyst key verified 9 Dec: `/rwas/gold/tickers` returns exchange markets keyed by
+`coin_id`; `lib/coingecko.ts` maps those ids to Solana mints through `/coins/list`.
 
 ## Overview
 
