@@ -190,3 +190,22 @@ describe("checkTransaction", () => {
     expect(() => checkTransaction("bm90IGEgdHJhbnNhY3Rpb24=", wallet)).toThrow(UnsafeSwapError);
   });
 });
+
+describe("previewSell", () => {
+  it("quotes a sell with no wallet and no transaction", async () => {
+    const { previewSell } = await import("@/lib/swap");
+    // 0.01 oz in 6-decimal base units, sold at exactly gold's price.
+    const preview = await previewSell(XAUT0, "10000", deps({ outFor: (amount) => BigInt(Math.round((Number(amount) / 1e6) * OZ * 1e6)) }));
+    expect(preview.grams).toBeCloseTo(0.01 * GRAMS_PER_TROY_OUNCE, 6);
+    expect(preview.usdOut).toBeCloseTo(30, 6);
+    expect(Math.abs(preview.cost)).toBeLessThan(1e-6);
+    expect(preview.warning).toBeNull();
+    expect(preview).not.toHaveProperty("transaction");
+  });
+
+  it("refuses anything that isn't policy gold", async () => {
+    const { previewSell } = await import("@/lib/swap");
+    await expect(previewSell(USDC_MINT, "10000", deps())).rejects.toMatchObject({ status: 400 });
+    await expect(previewSell(XAUT0, "-5", deps())).rejects.toMatchObject({ status: 400 });
+  });
+});

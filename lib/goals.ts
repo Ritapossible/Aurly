@@ -195,3 +195,14 @@ export function itemLabel(item: GoalItem, goalGrams: number): string {
   if (item === "custom") return `${formatGrams(goalGrams)} of gold`;
   return GOAL_PRESETS.find((p) => p.item === item)!.label;
 }
+
+/**
+ * A sample goal that fits a real wallet shown read-only: the smallest preset still ahead of what
+ * it holds, else a round number up to the maximum, else none.
+ */
+export function sampleGoalFor(grams: number, now = new Date()): Goal | null {
+  const preset = GOAL_PRESETS.find((p) => grams < p.grams);
+  if (preset) return presetGoal(preset.item, now);
+  if (grams < MAX_GOAL_GRAMS) return customGoal(Math.min(MAX_GOAL_GRAMS, Math.ceil((grams + 1) / 5) * 5), now);
+  return null;
+}

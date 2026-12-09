@@ -20,7 +20,7 @@ import {
   type Weekday,
 } from "@/lib/goals";
 import { formatPercent } from "@/lib/pick/copy";
-import { DEMO_NAME, DEMO_PLACE, DEMO_WALLET } from "@/lib/demo";
+import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
 import { SITE_URL } from "@/lib/site";
 import { Paperclip } from "./Paperclip";
 import { useShop } from "./ShopContext";
@@ -133,7 +133,7 @@ function GoalPanel({ goal, usdPerGram }: { goal: Goal; usdPerGram: number }) {
   const weeks = weeksLeft(grams, goal, usdPerGram, stepUsd);
   const remaining = Math.max(0, goal.grams - grams);
   const milestone = milestoneFor(progress);
-  const whose = demo ? `${DEMO_NAME}'s goal` : "Your goal";
+  const whose = demo ? (shop.demoWallet ? "Sample goal" : `${DEMO_NAME}'s goal`) : "Your goal";
 
   return (
     <div className="goal-panel">
@@ -182,8 +182,8 @@ function GoalPanel({ goal, usdPerGram }: { goal: Goal; usdPerGram: number }) {
 
       {demo && (
         <p className="goal-demo-note">
-          {DEMO_WALLET
-            ? `This is a real wallet, shown read-only. Prices are live.`
+          {shop.demoWallet
+            ? "A real wallet, shown read-only with a sample goal. Gold and prices are live."
             : `${DEMO_NAME} is an example: the grams are illustrative, the prices are live.`}
         </p>
       )}

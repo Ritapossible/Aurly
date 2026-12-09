@@ -72,7 +72,10 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
 - 2026-12-09: saving features: gold goals in grams (components/Goals.tsx, lib/goals.ts), weekly
   calendar reminder, shareable progress cards (/share, /share/card), local currency from CoinGecko
   (/api/fx, lib/currency.ts), example saver at /?demo=1 (lib/demo.ts), FAQ, "next in line" bars,
-  /proof refusal room; buys naming another token now 409. 86 tests.
+  /proof refusal room; buys naming another token now 409.
+- 2026-12-09: "Try without a wallet" header button; sample wallet with a live sell quote
+  (/api/quote/sell, no transaction); /?wallet=<address> read-only; NEXT_PUBLIC_DEMO_WALLET makes the
+  sample a real wallet. 89 tests.
 - Next: Privy email sign-in once Rita sends the App ID (public; NEXT_PUBLIC_PRIVY_APP_ID). Vercel env
   vars, real $10 buys into /proof, video, X post, submit by 15 Dec 23:59 UTC.
 

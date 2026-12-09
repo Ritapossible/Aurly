@@ -12,8 +12,10 @@ import { costBasisFor, readLedger, recordBuy, recordSell, type Ledger } from "@/
 import { confirm, explainError, signAndSend } from "@/lib/client/transactions";
 import { readCurrency, readGoal, writeCurrency, writeGoal } from "@/lib/client/goal";
 import { currencyForLocales, formatMoney, type FxResponse } from "@/lib/currency";
-import { DEMO_GOAL, DEMO_GRAMS, DEMO_WALLET } from "@/lib/demo";
-import type { Goal } from "@/lib/goals";
+import { DEMO_GOAL, DEMO_GRAMS, DEMO_WALLET, isWalletAddress } from "@/lib/demo";
+import { toBaseUnits, gramsToTokens } from "@/lib/units";
+import type { SellPreview } from "@/lib/swap";
+import { sampleGoalFor, type Goal } from "@/lib/goals";
 
 export type Direction = "buy" | "sell";
 
@@ -23,6 +25,12 @@ export type Phase =
   | { kind: "signing"; direction: Direction }
   | { kind: "confirming"; direction: Direction }
   | { kind: "done"; direction: Direction; signature: string; grams: number; usd: number; warning: string | null }
+  | { kind: "error"; message: string };
+
+export type SellPreviewState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "ready"; preview: SellPreview }
   | { kind: "error"; message: string };
 
 export interface Owned {
@@ -57,6 +65,11 @@ interface ShopState {
   money(usd: number): string;
   /** True while showing the read-only example instead of a connected wallet. */
   demo: boolean;
+  /** The real wallet shown read-only in the sample, or null for the illustrated example. */
+  demoWallet: string | null;
+  /** A live quote for selling the sample wallet's gold: the sell screen, without a transaction. */
+  sellPreview: SellPreviewState;
+  previewSell(): Promise<void>;
   startDemo(): void;
   endDemo(): void;
   connectWallet(): void;
@@ -95,13 +108,22 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   const [currency, setCurrencyState] = useState("USD");
   const [fx, setFx] = useState<FxResponse | null>(null);
   const [demo, setDemo] = useState(false);
+  const [demoWallet, setDemoWallet] = useState<string | null>(DEMO_WALLET);
+  const [sellPreview, setSellPreview] = useState<SellPreviewState>({ kind: "idle" });
   const [demoHoldings, setDemoHoldings] = useState<HoldingsResponse | null>(null);
 
   // Browser-only state, read after the first render so server and client markup match.
   useEffect(() => {
     setGoalState(readGoal());
     setCurrencyState(readCurrency() ?? currencyForLocales(navigator.languages ?? [navigator.language]));
-    if (new URLSearchParams(window.location.search).get("demo") === "1") setDemo(true);
+    const params = new URLSearchParams(window.location.search);
+    const asked = params.get("wallet");
+    if (isWalletAddress(asked)) {
+      setDemoWallet(asked);
+      setDemo(true);
+    } else if (params.get("demo") === "1") {
+      setDemo(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -121,11 +143,12 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   }, []);
 
   useEffect(() => {
-    if (!demo || !DEMO_WALLET) return;
-    getJson<HoldingsResponse>(`/api/holdings?wallet=${DEMO_WALLET}`)
+    setSellPreview({ kind: "idle" });
+    if (!demo || !demoWallet) return;
+    getJson<HoldingsResponse>(`/api/holdings?wallet=${demoWallet}`)
       .then(setDemoHoldings)
       .catch(() => setDemoHoldings(null));
-  }, [demo]);
+  }, [demo, demoWallet]);
 
   const address = wallet.publicKey?.toBase58() ?? null;
 
@@ -170,6 +193,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
         const grams = rows.reduce((sum, row) => sum + row.grams, 0);
         return { rows, grams, worth: grams * usdPerGram, paid: null };
       }
+      if (demoWallet) return null; // still reading the real wallet
       return { rows: [], grams: DEMO_GRAMS, worth: DEMO_GRAMS * usdPerGram, paid: null };
     }
     if (!holdings) return null;
@@ -179,7 +203,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     const grams = rows.reduce((sum, row) => sum + row.grams, 0);
     const worth = rows.reduce((sum, row) => sum + row.worthUsd, 0);
     return { rows, grams, worth, paid: ledger ? costBasisFor(ledger, grams) : null };
-  }, [holdings, ledger, winner, demo, demoHoldings, data]);
+  }, [holdings, ledger, winner, demo, demoWallet, demoHoldings, data]);
 
   const stepUsd = data?.stepUsd ?? 10;
   const busy = phase.kind === "preparing" || phase.kind === "signing" || phase.kind === "confirming";
@@ -266,6 +290,23 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   }, []);
   const endDemo = useCallback(() => setDemo(false), []);
 
+  const previewSell = useCallback(async () => {
+    if (!winner) return;
+    // The real wallet's own balance when there is one; otherwise the example's grams in base units.
+    const row = demoHoldings?.gold.find((g) => g.mint === winner.mint) ?? demoHoldings?.gold[0];
+    const mint = row?.mint ?? winner.mint;
+    const amount = row
+      ? row.amount
+      : toBaseUnits(gramsToTokens(DEMO_GRAMS, winner.unit), winner.decimals).toString();
+    setSellPreview({ kind: "loading" });
+    try {
+      const preview = await getJson<SellPreview>(`/api/quote/sell?mint=${mint}&amount=${amount}`);
+      setSellPreview({ kind: "ready", preview });
+    } catch (error) {
+      setSellPreview({ kind: "error", message: explainError(error) });
+    }
+  }, [winner, demoHoldings]);
+
   const value: ShopState = {
     data,
     loadError,
@@ -280,13 +321,16 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     collapseActive,
     trade,
     refreshPick,
-    goal: demo ? DEMO_GOAL : goal,
+    goal: demo ? (demoWallet ? (owned ? sampleGoalFor(owned.grams) : null) : DEMO_GOAL) : goal,
     setGoal,
     currency: shownCurrency,
     setCurrency,
     fxReady: fx !== null,
     money,
     demo,
+    demoWallet: demo ? demoWallet : null,
+    sellPreview,
+    previewSell,
     startDemo,
     endDemo,
     connectWallet,

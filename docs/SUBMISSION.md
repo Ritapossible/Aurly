@@ -15,11 +15,14 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
    `"rpc": "custom"`.
 3. Make two or three real $10 buys (and one sell) on the live site. For each, run
    `npm run proof:add -- <signature>`, commit and push. They will then appear on /proof.
-4. Check https://aurly.vercel.app/?demo=1 (the example saver) and press "Run these against the
+4. In Vercel, set `NEXT_PUBLIC_DEMO_WALLET` to the wallet you bought with, and redeploy. "Try
+   without a wallet" then shows your real gold, read-only, instead of the illustrated example.
+   That wallet is already public through /proof.
+5. Check https://aurly.vercel.app/?demo=1 (the example saver) and press "Run these against the
    live server" on /proof; both should work on the live site.
-5. Record the video (script below), upload it (YouTube unlisted or Loom), and add the link above
+6. Record the video (script below), upload it (YouTube unlisted or Loom), and add the link above
    and to the README.
-6. Paste a link to the share image into https://www.opengraph.xyz to check the preview.
+7. Paste a link to the share image into https://www.opengraph.xyz to check the preview.
 
 ## Superteam Earn submission
 

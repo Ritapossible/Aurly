@@ -132,24 +132,11 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
   }
 
   // Sell: any allocated-gold product in the policy file, so holdings stay sellable if the pick changes.
-  const mint = field(body, "mint");
-  const entry = goldPolicy.tokens.find((t) => t.mint === mint && t.kind === "allocated_gold" && t.unit);
-  if (!entry || !entry.unit) throw new SwapRejected(400, "That token can't be sold here.");
-  const rawAmount = field(body, "amount");
-  if (typeof rawAmount !== "string" || !/^[1-9]\d{0,24}$/.test(rawAmount)) {
-    throw new SwapRejected(400, "amount must be a positive whole number of base units.");
-  }
-  const decimals = await deps.decimals(entry.mint);
-  if (decimals === null) throw new SwapRejected(409, "There's no route for that trade right now.");
-
-  const { result: pick } = await deps.pick();
-  const usdPerGram = pick.reference.usdPerGram;
-  const amount = BigInt(rawAmount);
-  const quote = await deps.quote(entry.mint, USDC_MINT, amount);
-  checkQuote(quote, entry.mint, USDC_MINT, amount);
-  const usdOut = fromBaseUnits(quote.outAmount, USDC_DECIMALS);
-  const grams = fromBaseUnits(amount, decimals) * gramsPerUnit(entry.unit);
-  const cost = 1 - usdOut / (grams * usdPerGram);
+  const { entry, quote, usdOut, grams, cost, usdPerGram } = await quoteSell(
+    field(body, "mint"),
+    field(body, "amount"),
+    deps,
+  );
   const tx = await deps.build(quote, wallet.toBase58());
   checkTransaction(tx.swapTransaction, wallet);
   return {
@@ -170,5 +157,58 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
       cost > POLICY.maxSellCost
         ? `Selling this right now returns ${formatPercent(cost)} less than gold's price.`
         : null,
+  };
+}
+
+/** What selling a gold amount would return, from a live quote. Shared by the swap and the preview. */
+async function quoteSell(mintValue: unknown, rawAmount: unknown, deps: Pick<SwapDeps, "pick" | "quote" | "decimals">) {
+  const entry = goldPolicy.tokens.find((t) => t.mint === mintValue && t.kind === "allocated_gold" && t.unit);
+  if (!entry || !entry.unit) throw new SwapRejected(400, "That token can't be sold here.");
+  if (typeof rawAmount !== "string" || !/^[1-9]\d{0,24}$/.test(rawAmount)) {
+    throw new SwapRejected(400, "amount must be a positive whole number of base units.");
+  }
+  const decimals = await deps.decimals(entry.mint);
+  if (decimals === null) throw new SwapRejected(409, "There's no route for that trade right now.");
+
+  const { result: pick } = await deps.pick();
+  const usdPerGram = pick.reference.usdPerGram;
+  const amount = BigInt(rawAmount);
+  const quote = await deps.quote(entry.mint, USDC_MINT, amount);
+  checkQuote(quote, entry.mint, USDC_MINT, amount);
+  const usdOut = fromBaseUnits(quote.outAmount, USDC_DECIMALS);
+  const grams = fromBaseUnits(amount, decimals) * gramsPerUnit(entry.unit);
+  const cost = 1 - usdOut / (grams * usdPerGram);
+  return { entry: { ...entry, unit: entry.unit }, amount, quote, usdOut, grams, cost, usdPerGram };
+}
+
+export interface SellPreview {
+  mint: string;
+  symbol: string;
+  grams: number;
+  usdOut: number;
+  /** Shortfall against CoinGecko's gold price, as a fraction (negative means above it). */
+  cost: number;
+  usdPerGram: number;
+  warning: string | null;
+}
+
+/**
+ * What selling would return right now, with no wallet and no transaction: for the sample
+ * wallet, so a visitor can see the sell screen without connecting anything.
+ */
+export async function previewSell(
+  mint: unknown,
+  amount: unknown,
+  deps: Pick<SwapDeps, "pick" | "quote" | "decimals">,
+): Promise<SellPreview> {
+  const q = await quoteSell(mint, amount, deps);
+  return {
+    mint: q.entry.mint,
+    symbol: q.entry.symbol,
+    grams: q.grams,
+    usdOut: q.usdOut,
+    cost: q.cost,
+    usdPerGram: q.usdPerGram,
+    warning: q.cost > POLICY.maxSellCost ? `Selling this right now returns ${formatPercent(q.cost)} less than gold's price.` : null,
   };
 }

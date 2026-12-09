@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { Logo } from "./Logo";
 import { WalletButton } from "./WalletButton";
 
@@ -14,6 +15,13 @@ const LINKS = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { publicKey } = useWallet();
+  // A full page load, so the shop starts in sample mode wherever the visitor is.
+  const sample = !publicKey && (
+    <a className="button button-small button-sample" href="/?demo=1">
+      Try without a wallet
+    </a>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -36,6 +44,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="site-actions">
+          <span className="site-sample">{sample}</span>
           <WalletButton />
           <button
             type="button"
@@ -58,6 +67,7 @@ export function SiteHeader() {
               {link.label}
             </Link>
           ))}
+          {!publicKey && <a href="/?demo=1">Try without a wallet</a>}
         </nav>
       )}
     </header>

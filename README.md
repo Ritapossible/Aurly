@@ -25,8 +25,11 @@ npm run probe         # which data sources this setup reaches (CoinGecko, GeckoT
 npm run build && npm start   # then open http://localhost:3000 and http://localhost:3000/proof
 ```
 
-No wallet? Open **https://aurly.vercel.app/?demo=1** for the example saver (Ada in Lagos, saving
-for a 4 g ring, live prices), and press **Run these against the live server** on
+No wallet? Press **Try without a wallet** in the header (or open
+**https://aurly.vercel.app/?demo=1**). The sample wallet shows the filled paperclip, a goal's
+paperclip chain and the **sell screen with a live Jupiter quote**, with nothing to connect or sign.
+Any real wallet can be viewed the same way, read-only: `https://aurly.vercel.app/?wallet=<address>`.
+Then press **Run these against the live server** on
 **https://aurly.vercel.app/proof** to watch the server refuse a look-alike token, a non-gold sell
 and an oversized buy.
 

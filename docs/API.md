@@ -106,6 +106,14 @@ minutes; an hour-old rate is served if CoinGecko is unreachable). Currencies are
 { "rates": { "USD": 1, "NGN": 1364.8, "GHS": 11.9, "KES": 130.1 }, "fetchedAt": "…", "attribution": "Data by CoinGecko API" }
 ```
 
+## `GET /api/quote/sell?mint=<mint>&amount=<base units>`
+What selling that amount would return right now, from a live Jupiter quote. No wallet and no
+transaction: it powers the sample wallet's sell screen. Same rules as a sell (policy gold only).
+
+```json
+{ "mint": "…", "symbol": "XAUt0", "grams": 1.6, "usdOut": 195.92, "cost": -0.00004, "usdPerGram": 122.45, "warning": null }
+```
+
 ## `GET /share/card?g=1.6&of=4&item=ring`
 A 1200 × 630 PNG of a saver's progress toward a goal (`item` is `ring`, `chain`, `coin` or
 `custom`; `of` is 1–50 grams). It holds grams only: no wallet, no money. `/share` with the same

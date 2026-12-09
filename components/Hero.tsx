@@ -3,14 +3,16 @@
 import { formatPercent, ownedSentence, paperclipShare } from "@/lib/pick/copy";
 import { formatGrams } from "@/lib/goals";
 import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
-import { explorerTx } from "@/lib/explorer";
+import { explorerAccount, explorerTx } from "@/lib/explorer";
 import { Collapse } from "./Collapse";
 import { Paperclip } from "./Paperclip";
 import { phaseLabel, useShop, type Phase } from "./ShopContext";
 
 export function Hero() {
   const shop = useShop();
-  const { data, owned, hasGold, phase, busy, stepUsd, connected, lowUsdc, lowSol, loadError, demo, goal, money } = shop;
+  const { data, owned, hasGold, phase, busy, stepUsd, connected, lowUsdc, lowSol, loadError, demo, demoWallet, goal, money } =
+    shop;
+  const owner = demoWallet ? "This wallet" : DEMO_NAME;
   const winner = data?.pick.winner ?? null;
 
   // The headline never carries a number, so it can't go stale; live figures sit in the stats row.
@@ -25,7 +27,7 @@ export function Hero() {
       `That's ${formatGrams(owned.grams)}, worth ${money(owned.worth)} right now.` +
       (owned.paid !== null ? ` You paid ${money(owned.paid)}.` : "") +
       (goal ? ` Goal: ${goal.label.toLowerCase()}, ${formatGrams(goal.grams)}.` : "");
-    if (demo) headline = headline.replace(/^You own/, `${DEMO_NAME} owns`);
+    if (demo) headline = headline.replace(/^You own/, `${owner} owns`);
   } else if (data && !winner) {
     headline = "No gold token passes every check right now.";
     sub = "Nothing can be bought until one does. The list below says why each was turned down.";
@@ -42,10 +44,20 @@ export function Hero() {
       <div className="hero-copy">
         {demo && (
           <div className="demo-banner" role="status">
-            <p>
-              <strong>Example.</strong> {DEMO_NAME} in {DEMO_PLACE}, saving for a ring. Prices are live; nothing can be
-              bought here.
-            </p>
+            {demoWallet ? (
+              <p>
+                <strong>Sample wallet</strong>{" "}
+                <a className="mono" href={explorerAccount(demoWallet)} target="_blank" rel="noreferrer">
+                  {demoWallet.slice(0, 4)}…{demoWallet.slice(-4)}
+                </a>
+                , read-only and live from Solana. Nothing can be bought or signed here.
+              </p>
+            ) : (
+              <p>
+                <strong>Sample wallet.</strong> {DEMO_NAME} in {DEMO_PLACE}, saving for a ring. Her grams are an example;
+                prices and the sell quote are live. Nothing can be bought or signed here.
+              </p>
+            )}
             <button type="button" className="link-button" onClick={shop.endDemo}>
               Close
             </button>
@@ -64,10 +76,15 @@ export function Hero() {
                 <span className="button-kicker">Your own goal</span>
                 <span className="button-main">Start yours</span>
               </button>
-              <a className="button button-dark button-large" href="#goals">
-                <span className="button-kicker">{DEMO_NAME}&apos;s ring</span>
-                <span className="button-main">See the goal</span>
-              </a>
+              <button
+                type="button"
+                className="button button-dark button-large"
+                disabled={!hasGold || shop.sellPreview.kind === "loading"}
+                onClick={() => void shop.previewSell()}
+              >
+                <span className="button-kicker">Live quote, nothing signed</span>
+                <span className="button-main">{shop.sellPreview.kind === "loading" ? "Getting a price…" : "Sell it"}</span>
+              </button>
             </>
           ) : data ? (
             <>
@@ -109,9 +126,9 @@ export function Hero() {
         {data && !demo && !connected && !hasGold && (
           <p className="hero-alt">
             <button type="button" className="link-button" onClick={shop.startDemo}>
-              See an example first
+              See it with a sample wallet
             </button>{" "}
-            · no wallet needed
+            · no wallet or money needed
           </p>
         )}
 
@@ -136,6 +153,7 @@ export function Hero() {
           </dl>
         )}
 
+        {demo && <SellPreviewNote />}
         <PhaseNote phase={phase} />
         {connected && lowUsdc && phase.kind !== "done" && (
           <p className="note">
@@ -181,5 +199,35 @@ function PhaseNote({ phase }: { phase: Phase }) {
       </a>
       {phase.warning && <span className="note-warning"> {phase.warning}</span>}
     </p>
+  );
+}
+
+/** The sell screen for the sample wallet: a live quote and what would happen, with no transaction. */
+function SellPreviewNote() {
+  const { sellPreview, money, connectWallet } = useShop();
+  if (sellPreview.kind === "idle" || sellPreview.kind === "loading") return null;
+  if (sellPreview.kind === "error") {
+    return (
+      <p className="note note-error" role="alert">
+        {sellPreview.message}
+      </p>
+    );
+  }
+  const p = sellPreview.preview;
+  const gap = p.cost > 0.00005 ? `${formatPercent(p.cost)} below gold's price` : "at gold's price";
+  return (
+    <div className="sell-preview" role="status">
+      <p className="sell-preview-title">
+        Selling {formatGrams(p.grams)} now returns {money(p.usdOut)}
+      </p>
+      <p className="sell-preview-text">
+        ${p.usdOut.toFixed(2)} in USDC, {gap}, from a live Jupiter quote. In your own wallet this is one transaction
+        you sign; Aurly never holds the gold or the money.
+      </p>
+      {p.warning && <p className="note-warning">{p.warning}</p>}
+      <button type="button" className="link-button" onClick={connectWallet}>
+        Connect a wallet to do it for real
+      </button>
+    </div>
   );
 }

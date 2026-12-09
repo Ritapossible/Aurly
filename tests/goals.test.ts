@@ -9,6 +9,7 @@ import {
   milestoneSentence,
   parseShareCard,
   presetGoal,
+  sampleGoalFor,
   shareQuery,
   weeklyReminderIcs,
   weeksLeft,
@@ -56,6 +57,16 @@ describe("goals", () => {
     expect(formatGrams(31.1034768)).toBe("31.1 g");
     expect(formatGrams(4)).toBe("4 g");
     expect(formatGrams(0.0827)).toBe("0.083 g");
+  });
+});
+
+describe("sample goals for a real wallet", () => {
+  it("picks the smallest goal still ahead of the wallet", () => {
+    expect(sampleGoalFor(0.2)?.item).toBe("ring");
+    expect(sampleGoalFor(6)?.item).toBe("chain");
+    expect(sampleGoalFor(12)?.item).toBe("coin");
+    expect(sampleGoalFor(33)?.grams).toBe(35);
+    expect(sampleGoalFor(156)).toBeNull();
   });
 });
 
