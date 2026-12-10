@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { dustLine, formatPercent, gapSentence, offerSentence, ownedSentence } from "@/lib/pick/copy";
 import { fromBaseUnits, toBaseUnits, usdcBaseUnits, usdPerGram } from "@/lib/units";
 import { goldPolicy, parsePolicy } from "@/lib/pick/policy";
-import { collectSolanaAddresses } from "@/lib/coingecko";
 
 describe("copy", () => {
   it("formats percentages at a readable precision", () => {
@@ -72,16 +71,6 @@ describe("policy file", () => {
   });
 });
 
-describe("collectSolanaAddresses", () => {
-  it("finds addresses anywhere in a document", () => {
-    const found = collectSolanaAddresses({
-      tickers: [{ base: "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P", market: { name: "Orca" } }],
-      nested: { deep: ["0xa9299c296d7830a99414d1e5546f5171fa01e9c8", "dg1dmo6NZNagkwB6EAfUeaco6CFXFLRhb1KCrsqXTVz"] },
-    });
-    expect([...found].sort()).toEqual(["AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P", "dg1dmo6NZNagkwB6EAfUeaco6CFXFLRhb1KCrsqXTVz"]);
-  });
-});
-
 describe("authorityFlag", async () => {
   const { authorityFlag } = await import("@/lib/coingecko");
   it("reads yes/no and addresses", () => {
@@ -92,20 +81,17 @@ describe("authorityFlag", async () => {
   });
 });
 
-describe("collectSolanaAddresses", () => {
-  it("finds Solana mints anywhere in a tickers-like response, ignoring other strings", async () => {
-    const { collectSolanaAddresses } = await import("@/lib/coingecko");
-    const body = {
-      tickers: [
-        { base: "XAUT0", platform: "solana", contract_address: "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P" },
-        { base: "PAXG", platform: "ethereum", contract_address: "0x45804880de22913dafe09f4980848ece6ecbaf78" },
-        { nested: [["5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB"]], name: "Tether Gold" },
-      ],
-    };
-    expect([...collectSolanaAddresses(body)].sort()).toEqual([
-      "5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB",
-      "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
-    ]);
+describe("tickerCoinIds", () => {
+  it("reads only coin ids of live tickers, never other strings", async () => {
+    const { tickerCoinIds } = await import("@/lib/coingecko");
+    const tickers = [
+      { coin_id: "tether-gold-tokens", base: "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P" },
+      { coin_id: "pax-gold", is_stale: true },
+      { coin_id: "odd-gold", is_anomaly: true },
+      { coin_id: null },
+      { coin_id: "" },
+    ];
+    expect([...tickerCoinIds(tickers)]).toEqual(["tether-gold-tokens"]);
   });
 });
 

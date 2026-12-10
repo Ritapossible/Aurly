@@ -101,7 +101,12 @@ function field(body: unknown, key: string): unknown {
 
 export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapResponse> {
   const wallet = parsePublicKey(field(body, "wallet"));
-  if (!wallet) throw new SwapRejected(400, "That isn't a Solana wallet address.");
+  if (!wallet) {
+    if (parsePublicKey(field(body, "wallet"), { allowOffCurve: true })) {
+      throw new SwapRejected(400, "Smart wallets aren't supported yet. Connect a regular Solana wallet such as Phantom or Solflare.");
+    }
+    throw new SwapRejected(400, "That isn't a Solana wallet address.");
+  }
   const direction = field(body, "direction");
   if (direction !== "buy" && direction !== "sell") throw new SwapRejected(400, "direction must be buy or sell.");
 

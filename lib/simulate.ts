@@ -10,8 +10,19 @@
  *   - every token account keeps its owner, delegate and close authority;
  *   - the wallet stays a plain wallet (owned by the System Program) and spends at most a little SOL
  *     on fees and a new token account's deposit.
+ *
+ * Which accounts are watched: a transaction can only change accounts it marks writable, so every
+ * token account of the wallet's that the transaction can write to (lookup tables included) is
+ * watched, plus the trade's own token accounts. There is no cap: a transaction that writes to more
+ * of the wallet's accounts simply takes more simulation runs, and they run in parallel.
  */
-import { PublicKey, SystemProgram, VersionedTransaction, type Connection } from "@solana/web3.js";
+import {
+  PublicKey,
+  SystemProgram,
+  VersionedTransaction,
+  type AddressLookupTableAccount,
+  type Connection,
+} from "@solana/web3.js";
 import { UnsafeSwapError, SwapRejected } from "./swap";
 
 export const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
@@ -22,9 +33,6 @@ const ASSOCIATED_TOKEN_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xUJ25
 export const MAX_SOL_SPEND_LAMPORTS = 10_000_000;
 /** Simulations return at most 18 accounts on public mainnet RPC: the wallet plus 17 per run. */
 const PER_SIMULATION = 17;
-/** At most four runs: the wallet and 68 token accounts, the trade's own first, then the largest. */
-const MAX_SIMULATIONS = 4;
-const MAX_ACCOUNTS = 1 + PER_SIMULATION * MAX_SIMULATIONS;
 
 export interface SimExpectation {
   inMint: string;
@@ -148,6 +156,40 @@ function toRaw(info: { lamports: number; owner: PublicKey | string; data: Buffer
   return { lamports: info.lamports, owner: typeof info.owner === "string" ? info.owner : info.owner.toBase58(), data };
 }
 
+/** Every account `tx` can write to, with address lookup tables resolved. */
+export function writableAccounts(tx: VersionedTransaction, tables: AddressLookupTableAccount[]): Set<string> {
+  const keys = tx.message.getAccountKeys({ addressLookupTableAccounts: tables });
+  const writable = new Set<string>();
+  for (let i = 0; i < keys.length; i++) {
+    if (tx.message.isAccountWritable(i)) writable.add(keys.get(i)!.toBase58());
+  }
+  return writable;
+}
+
+/**
+ * The accounts to compare before and after: the wallet first, then the trade's own token accounts,
+ * then every other token account of the wallet's that the transaction can write to.
+ */
+export function accountsToWatch(owner: string, tradeAccounts: string[], walletTokenAccounts: string[], writable: Set<string>): string[] {
+  const addresses = [owner];
+  const push = (address: string) => {
+    if (!addresses.includes(address)) addresses.push(address);
+  };
+  tradeAccounts.forEach(push);
+  for (const address of walletTokenAccounts) if (writable.has(address)) push(address);
+  return addresses;
+}
+
+async function lookupTables(connection: Connection, tx: VersionedTransaction): Promise<AddressLookupTableAccount[]> {
+  return Promise.all(
+    tx.message.addressTableLookups.map(async (lookup) => {
+      const table = (await connection.getAddressLookupTable(lookup.accountKey)).value;
+      if (!table) throw new UnsafeSwapError("The transaction uses an address table that couldn't be read");
+      return table;
+    }),
+  );
+}
+
 /**
  * Simulates `base64` for `wallet` and checks it against `expect`. Throws SwapRejected for a trade
  * the wallet can't afford, UnsafeSwapError for one that does something other than quoted.
@@ -162,42 +204,42 @@ export async function simulateAndCheck(
   const tx = VersionedTransaction.deserialize(Buffer.from(base64, "base64"));
   const owner = wallet.toBase58();
 
-  // Every token account the wallet has, largest first, plus the trade's own token accounts.
-  const [classic, t22] = await Promise.all([
-    connection.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM }),
-    connection.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_2022_PROGRAM }),
+  // Every token account the wallet has, and every account the transaction can write to.
+  const [classic, t22, tables] = await Promise.all([
+    connection.getTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM }),
+    connection.getTokenAccountsByOwner(wallet, { programId: TOKEN_2022_PROGRAM }),
+    lookupTables(connection, tx),
   ]);
-  const trade = new Set([expect.inMint, expect.outMint]);
-  const listed = [...classic.value, ...t22.value].map(({ pubkey, account }) => {
-    const info = account.data.parsed?.info as { mint?: string; tokenAmount?: { amount?: string } } | undefined;
-    return { address: pubkey.toBase58(), mint: info?.mint ?? "", amount: BigInt(info?.tokenAmount?.amount ?? "0") };
-  });
-  listed.sort((a, b) => Number(trade.has(b.mint)) - Number(trade.has(a.mint)) || (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0));
-
-  const addresses = [owner];
-  const push = (address: string) => {
-    if (!addresses.includes(address) && addresses.length < MAX_ACCOUNTS) addresses.push(address);
-  };
-  for (const mint of trade) {
-    for (const program of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) push(associatedTokenAddress(wallet, new PublicKey(mint), program).toBase58());
+  const walletTokenAccounts = [...classic.value, ...t22.value].map(({ pubkey }) => pubkey.toBase58());
+  const tradeAccounts: string[] = [];
+  for (const mint of [expect.inMint, expect.outMint]) {
+    for (const program of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) {
+      tradeAccounts.push(associatedTokenAddress(wallet, new PublicKey(mint), program).toBase58());
+    }
   }
-  for (const row of listed) push(row.address);
+  const addresses = accountsToWatch(owner, tradeAccounts, walletTokenAccounts, writableAccounts(tx, tables));
 
   const keys = addresses.map((a) => new PublicKey(a));
   const before = await connection.getMultipleAccountsInfo(keys, "confirmed");
 
-  // The same transaction, simulated once per batch of accounts; the wallet is in every batch.
+  // The same transaction, simulated once per batch of accounts, in parallel; the wallet is in every batch.
   const tokenAddresses = addresses.slice(1);
+  const starts: number[] = [];
+  for (let start = 0; start === 0 || start < tokenAddresses.length; start += PER_SIMULATION) starts.push(start);
+  const runs = await Promise.all(
+    starts.map(async (start) => {
+      const batch = [owner, ...tokenAddresses.slice(start, start + PER_SIMULATION)];
+      const result = await connection.simulateTransaction(tx, {
+        sigVerify: false,
+        replaceRecentBlockhash: true,
+        commitment: "confirmed",
+        accounts: { encoding: "base64", addresses: batch },
+      });
+      return { start, batch, value: result.value };
+    }),
+  );
   const after: Array<RawAccount | null> = new Array(addresses.length).fill(null);
-  for (let start = 0; start === 0 || start < tokenAddresses.length; start += PER_SIMULATION) {
-    const batch = [owner, ...tokenAddresses.slice(start, start + PER_SIMULATION)];
-    const result = await connection.simulateTransaction(tx, {
-      sigVerify: false,
-      replaceRecentBlockhash: true,
-      commitment: "confirmed",
-      accounts: { encoding: "base64", addresses: batch },
-    });
-    const value = result.value;
+  for (const { start, batch, value } of runs) {
     if (value.err) {
       console.warn("simulation failed", JSON.stringify(value.err), (value.logs ?? []).slice(-3));
       throw explainSimulationError(value.logs ?? null, direction, value.err);

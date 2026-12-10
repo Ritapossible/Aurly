@@ -12,11 +12,15 @@ export function rpc(): Connection {
   return connection;
 }
 
-export function parsePublicKey(value: unknown): PublicKey | null {
+/**
+ * A Solana address from user input. By default only a plain wallet (an address on the ed25519
+ * curve) is accepted; with `allowOffCurve`, program-owned addresses such as smart wallets are too.
+ */
+export function parsePublicKey(value: unknown, options: { allowOffCurve?: boolean } = {}): PublicKey | null {
   if (typeof value !== "string" || value.length < 32 || value.length > 44) return null;
   try {
     const key = new PublicKey(value);
-    return PublicKey.isOnCurve(key.toBytes()) ? key : null;
+    return options.allowOffCurve || PublicKey.isOnCurve(key.toBytes()) ? key : null;
   } catch {
     return null;
   }
@@ -60,4 +64,38 @@ export async function getWalletBalances(owner: PublicKey, mints: string[]): Prom
     usdc: usdc ? Number(BigInt(usdc.amount)) / 10 ** usdc.decimals : 0,
     tokens,
   };
+}
+
+/**
+ * A mint's decimals read from the mint account itself (byte 44 of the layout both token programs
+ * share). Returns null when the account isn't a token mint.
+ */
+export function decimalsFromMintAccount(info: { owner: PublicKey; data: Buffer } | null): number | null {
+  if (!info || info.data.length < 82) return null;
+  if (!info.owner.equals(TOKEN_PROGRAM) && !info.owner.equals(TOKEN_2022_PROGRAM)) return null;
+  return info.data[44] ?? null;
+}
+
+const mintDecimalsCache = new Map<string, number>();
+
+/**
+ * A mint's decimals: from the chain first, then Jupiter's token list if the RPC can't answer.
+ * Decimals never change, so an answer is cached for good.
+ */
+export async function tokenDecimals(
+  mint: string,
+  fallback: (mint: string) => Promise<number | null>,
+  connection: Pick<Connection, "getAccountInfo"> = rpc(),
+): Promise<number | null> {
+  const hit = mintDecimalsCache.get(mint);
+  if (hit !== undefined) return hit;
+  let decimals: number | null = null;
+  try {
+    decimals = decimalsFromMintAccount(await connection.getAccountInfo(new PublicKey(mint), "confirmed"));
+  } catch {
+    decimals = null;
+  }
+  decimals ??= await fallback(mint);
+  if (decimals !== null) mintDecimalsCache.set(mint, decimals);
+  return decimals;
 }

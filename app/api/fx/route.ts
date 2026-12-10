@@ -7,10 +7,10 @@ import type { FxResponse } from "@/lib/currency";
 
 export const dynamic = "force-dynamic";
 
-const limited = routeLimiter(60, 60_000);
+const limited = routeLimiter("fx", 60, 60_000);
 
 export async function GET(request: NextRequest) {
-  const tooMany = limited(request);
+  const tooMany = await limited(request);
   if (tooMany) return tooMany;
   try {
     const { rates, at } = await getFxRates();

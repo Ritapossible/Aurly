@@ -1,6 +1,8 @@
 /**
- * A per-key sliding-window rate limit kept in memory. On a serverless host each instance keeps
- * its own count, so this is a brake on abuse, not an exact quota.
+ * Rate limits. With UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN set, every server
+ * instance shares one count in Redis (a fixed window per route and client). Without them, or if
+ * Redis doesn't answer within a moment, each instance keeps its own sliding-window count in memory:
+ * a brake on abuse, not an exact quota.
  */
 
 export interface RateLimitResult {
@@ -47,4 +49,60 @@ export function clientKey(headers: Headers): string {
   if (real) return real;
   const hops = headers.get("x-forwarded-for")?.split(",").map((h) => h.trim()).filter(Boolean) ?? [];
   return hops.at(-1) || "unknown";
+}
+
+export interface SharedLimiterOptions {
+  /** Names the route, so routes keep separate counts. */
+  name: string;
+  limit: number;
+  windowMs: number;
+  url: string;
+  token: string;
+}
+
+/**
+ * A fixed-window limit counted in Upstash Redis over its REST API. Resolves to null when Redis
+ * can't be reached or answers oddly, so the caller can fall back to the in-memory limiter.
+ */
+export function createSharedRateLimiter(
+  options: SharedLimiterOptions,
+  fetcher: typeof fetch = fetch,
+  now: () => number = Date.now,
+) {
+  const { name, limit, windowMs, token } = options;
+  const url = options.url.replace(/\/+$/, "");
+  return async function check(key: string): Promise<RateLimitResult | null> {
+    const t = now();
+    const window = Math.floor(t / windowMs);
+    const redisKey = `aurly:rl:${name}:${window}:${key}`;
+    try {
+      const response = await fetcher(`${url}/pipeline`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify([
+          ["INCR", redisKey],
+          ["PEXPIRE", redisKey, String(windowMs)],
+        ]),
+        signal: AbortSignal.timeout(1_500),
+      });
+      if (!response.ok) return null;
+      const body = (await response.json()) as Array<{ result?: unknown }>;
+      const count = Number(Array.isArray(body) ? body[0]?.result : NaN);
+      if (!Number.isFinite(count) || count < 1) return null;
+      if (count > limit) {
+        const retryAfterSeconds = Math.max(1, Math.ceil(((window + 1) * windowMs - t) / 1000));
+        return { ok: false, remaining: 0, retryAfterSeconds };
+      }
+      return { ok: true, remaining: limit - count, retryAfterSeconds: 0 };
+    } catch {
+      return null;
+    }
+  };
+}
+
+/** Upstash settings from the environment, or null when the shared limiter isn't configured. */
+export function sharedLimiterConfig(env: NodeJS.ProcessEnv = process.env): { url: string; token: string } | null {
+  const url = env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  return url && token && url.startsWith("https://") ? { url, token } : null;
 }

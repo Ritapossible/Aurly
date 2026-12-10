@@ -60,6 +60,18 @@ describe("prepareSwap: buy", () => {
     expect(swap.warning).toBeNull();
   });
 
+  it("tells a smart wallet it isn't supported yet, and rejects what isn't an address", async () => {
+    const [smart] = PublicKey.findProgramAddressSync([Buffer.from("vault")], SystemProgram.programId);
+    await expect(prepareSwap({ wallet: smart.toBase58(), direction: "buy", usd: 10 }, deps({ outFor: fairBuy }))).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringMatching(/Smart wallets aren't supported yet/),
+    });
+    await expect(prepareSwap({ wallet: "not-a-wallet", direction: "buy", usd: 10 }, deps({ outFor: fairBuy }))).rejects.toMatchObject({
+      status: 400,
+      message: "That isn't a Solana wallet address.",
+    });
+  });
+
   it("refuses a buy that names any token but the pick", async () => {
     const request = prepareSwap({ wallet: wallet.toBase58(), direction: "buy", usd: 10, mint: USDC_MINT }, deps({ outFor: fairBuy }));
     await expect(request).rejects.toMatchObject({ name: "SwapRejected", status: 409 });

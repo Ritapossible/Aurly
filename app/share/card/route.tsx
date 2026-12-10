@@ -8,8 +8,11 @@ import { MARK_WIRE } from "@/components/Logo";
 import { cardProgress, chainFills, formatGrams, itemLabel, milestoneFor, parseShareCard } from "@/lib/goals";
 import { CLIP_WIRE, clipDash, ogFonts } from "@/lib/og";
 import { formatPercent } from "@/lib/pick/copy";
+import { routeLimiter } from "@/lib/route";
 
 export const dynamic = "force-dynamic";
+
+const limited = routeLimiter("share-card", 30, 60_000);
 
 function headline(progress: number, what: string): string {
   const m = milestoneFor(progress);
@@ -21,6 +24,8 @@ function headline(progress: number, what: string): string {
 }
 
 export async function GET(request: NextRequest) {
+  const tooMany = await limited(request);
+  if (tooMany) return tooMany;
   const card = parseShareCard(request.nextUrl.searchParams) ?? { grams: 0, goal: 4, item: "ring" as const };
   const what = itemLabel(card.item, card.goal).replace(/^A /, "a ");
   const progress = cardProgress(card);

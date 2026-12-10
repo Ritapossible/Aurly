@@ -3,6 +3,7 @@
  * wallet, no transaction: it lets the sample wallet show the sell screen read-only.
  */
 import { NextResponse, type NextRequest } from "next/server";
+import { tokenDecimals } from "@/lib/solana";
 import { getQuote, getTokenDecimals, NotTradableError } from "@/lib/jupiter";
 import { pickForDisplay } from "@/lib/pick/live";
 import { fail, routeLimiter } from "@/lib/route";
@@ -10,17 +11,17 @@ import { previewSell, SwapRejected, UnsafeSwapError, type SellPreview } from "@/
 
 export const dynamic = "force-dynamic";
 
-const limited = routeLimiter(30, 60_000);
+const limited = routeLimiter("quote-sell", 30, 60_000);
 
 export async function GET(request: NextRequest) {
-  const tooMany = limited(request);
+  const tooMany = await limited(request);
   if (tooMany) return tooMany;
   const params = request.nextUrl.searchParams;
   try {
     const preview = await previewSell(params.get("mint"), params.get("amount"), {
       pick: pickForDisplay,
       quote: getQuote,
-      decimals: getTokenDecimals,
+      decimals: (mint) => tokenDecimals(mint, getTokenDecimals),
     });
     return NextResponse.json<SellPreview>(preview, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

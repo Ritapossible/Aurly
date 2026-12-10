@@ -8,16 +8,16 @@ import { pickForTrade, PickUnavailableError } from "@/lib/pick/live";
 import { fail, routeLimiter } from "@/lib/route";
 import { prepareSwap, SwapRejected, UnsafeSwapError } from "@/lib/swap";
 import { simulateAndCheck } from "@/lib/simulate";
-import { rpc } from "@/lib/solana";
+import { rpc, tokenDecimals } from "@/lib/solana";
 import type { SwapResponse } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-const limited = routeLimiter(20, 60_000);
+const limited = routeLimiter("swap", 20, 60_000);
 const MAX_BODY_BYTES = 2_048;
 
 export async function POST(request: NextRequest) {
-  const tooMany = limited(request);
+  const tooMany = await limited(request);
   if (tooMany) return tooMany;
 
   let body: unknown;
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       pick: pickForTrade,
       quote: getQuote,
       build: buildSwapTransaction,
-      decimals: getTokenDecimals,
+      decimals: (mint) => tokenDecimals(mint, getTokenDecimals),
       simulate: (base64, wallet, expect, direction) => simulateAndCheck(rpc(), base64, wallet, expect, direction),
     });
     return NextResponse.json<SwapResponse>(swap, { headers: { "Cache-Control": "no-store" } });

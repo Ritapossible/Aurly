@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
-import "@solana/wallet-adapter-react-ui/styles.css";
+import "@/app/wallet-adapter.css";
 
 /**
  * Wallets that implement the Wallet Standard (Phantom, Solflare, Backpack and others) register

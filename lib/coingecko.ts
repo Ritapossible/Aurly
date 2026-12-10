@@ -101,7 +101,7 @@ export async function getGoldReference(): Promise<GoldReference> {
 
 const TICKER_PAGE_LIMIT = 10;
 
-interface GoldTicker {
+export interface GoldTicker {
   coin_id?: string | null;
   is_anomaly?: boolean;
   is_stale?: boolean;
@@ -116,23 +116,33 @@ interface GoldTicker {
 export async function getGoldTickerMints(): Promise<Set<string> | null> {
   if (coinGeckoConfig().plan === "public") return null;
   const coinIds = new Set<string>();
-  const addresses = new Set<string>();
   try {
     for (let page = 1; page <= TICKER_PAGE_LIMIT; page++) {
       const body = await fetchJson<{ tickers?: GoldTicker[] }>(cgUrl(`/rwas/${GOLD_RWA_ID}/tickers?page=${page}`), {
         headers: cgHeaders(),
       });
       const tickers = body.tickers ?? [];
-      for (const t of tickers) if (t.coin_id && !t.is_anomaly) coinIds.add(t.coin_id);
-      // If CoinGecko ever adds contract addresses to tickers, take them directly too.
-      collectSolanaAddresses(tickers, addresses);
+      for (const id of tickerCoinIds(tickers)) coinIds.add(id);
       if (tickers.length < 100) break;
     }
   } catch (error) {
     if (isAccessDenied(error)) return null;
     throw error;
   }
-  return mintsForCoinIds(coinIds, await getCoinsList(), addresses);
+  return mintsForCoinIds(coinIds, await getCoinsList());
+}
+
+/**
+ * CoinGecko coin ids of the tickers that count: live markets only. A stale or anomalous ticker is
+ * skipped, and nothing but the `coin_id` field is read, so no other string in the response can
+ * turn into a mint.
+ */
+export function tickerCoinIds(tickers: GoldTicker[]): Set<string> {
+  const ids = new Set<string>();
+  for (const t of tickers) {
+    if (typeof t.coin_id === "string" && t.coin_id && !t.is_anomaly && !t.is_stale) ids.add(t.coin_id);
+  }
+  return ids;
 }
 
 /** Solana addresses of the given CoinGecko coin ids, added to `into`. */
@@ -144,19 +154,6 @@ export function mintsForCoinIds(coinIds: Set<string>, coins: CoinListItem[], int
   return into;
 }
 
-const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-
-/** Every string in a JSON document that looks like a Solana address. Independent of the shape. */
-export function collectSolanaAddresses(value: unknown, found = new Set<string>()): Set<string> {
-  if (typeof value === "string") {
-    if (BASE58_ADDRESS.test(value)) found.add(value);
-  } else if (Array.isArray(value)) {
-    for (const item of value) collectSolanaAddresses(item, found);
-  } else if (value && typeof value === "object") {
-    for (const item of Object.values(value)) collectSolanaAddresses(item, found);
-  }
-  return found;
-}
 
 /** Price and pool reserves for many Solana tokens. Addresses with no data are absent. */
 export async function getOnchainTokens(addresses: string[]): Promise<Map<string, OnchainToken>> {

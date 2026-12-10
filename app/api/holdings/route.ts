@@ -9,12 +9,12 @@ import type { HoldingsResponse } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-const limited = routeLimiter(60, 60_000);
+const limited = routeLimiter("holdings", 60, 60_000);
 
 export async function GET(request: NextRequest) {
-  const tooMany = limited(request);
+  const tooMany = await limited(request);
   if (tooMany) return tooMany;
-  const wallet = parsePublicKey(request.nextUrl.searchParams.get("wallet"));
+  const wallet = parsePublicKey(request.nextUrl.searchParams.get("wallet"), { allowOffCurve: true });
   if (!wallet) return fail(400, "That isn't a Solana wallet address.");
 
   try {

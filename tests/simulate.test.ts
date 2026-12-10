@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Keypair, SystemProgram } from "@solana/web3.js";
-import { checkBalanceChanges, decodeTokenAccount, explainSimulationError, MAX_SOL_SPEND_LAMPORTS, TOKEN_PROGRAM, type RawAccount } from "@/lib/simulate";
+import {
+  AddressLookupTableAccount,
+  Keypair,
+  SystemProgram,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from "@solana/web3.js";
+import { accountsToWatch, checkBalanceChanges, decodeTokenAccount, writableAccounts, explainSimulationError, MAX_SOL_SPEND_LAMPORTS, TOKEN_PROGRAM, type RawAccount } from "@/lib/simulate";
 import { UnsafeSwapError } from "@/lib/swap";
 
 const wallet = Keypair.generate().publicKey;
@@ -89,5 +96,44 @@ describe("checkBalanceChanges", () => {
     expect(explainSimulationError([], "buy", "InvalidAccountForFee").message).toMatch(/needs a little SOL/);
     expect(explainSimulationError(["Program log: Error: insufficient funds"], "buy").message).toMatch(/enough USDC/);
     expect(explainSimulationError([], "sell", { InstructionError: [3, "Custom"] }).status).toBe(409);
+  });
+});
+
+describe("which accounts are watched", () => {
+  const program = Keypair.generate().publicKey;
+  const direct = Keypair.generate().publicKey;
+  const viaTable = Keypair.generate().publicKey;
+  const readOnly = Keypair.generate().publicKey;
+  const table = new AddressLookupTableAccount({
+    key: Keypair.generate().publicKey,
+    state: { deactivationSlot: BigInt("18446744073709551615"), lastExtendedSlot: 0, lastExtendedSlotStartIndex: 0, addresses: [viaTable, readOnly] },
+  });
+  const ix = new TransactionInstruction({
+    programId: program,
+    keys: [
+      { pubkey: wallet, isSigner: true, isWritable: true },
+      { pubkey: direct, isSigner: false, isWritable: true },
+      { pubkey: viaTable, isSigner: false, isWritable: true },
+      { pubkey: readOnly, isSigner: false, isWritable: false },
+    ],
+  });
+  const message = new TransactionMessage({ payerKey: wallet, recentBlockhash: "11111111111111111111111111111111", instructions: [ix] }).compileToV0Message([table]);
+  const tx = new VersionedTransaction(message);
+
+  it("resolves lookup tables and keeps only accounts the transaction can write to", () => {
+    expect(tx.message.addressTableLookups).toHaveLength(1);
+    const writable = writableAccounts(tx, [table]);
+    expect(writable.has(direct.toBase58())).toBe(true);
+    expect(writable.has(viaTable.toBase58())).toBe(true);
+    expect(writable.has(readOnly.toBase58())).toBe(false);
+  });
+
+  it("watches every writable token account of the wallet's, with no cap", () => {
+    const many = Array.from({ length: 120 }, () => Keypair.generate().publicKey.toBase58());
+    const writable = new Set([...many, direct.toBase58()]);
+    const watched = accountsToWatch(wallet.toBase58(), ["tradeA", "tradeB"], [...many, direct.toBase58(), readOnly.toBase58()], writable);
+    expect(watched.slice(0, 3)).toEqual([wallet.toBase58(), "tradeA", "tradeB"]);
+    expect(watched).toHaveLength(3 + 121);
+    expect(watched).not.toContain(readOnly.toBase58());
   });
 });
