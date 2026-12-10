@@ -5,7 +5,9 @@
  *   1. Candidates   every Solana token CoinGecko lists with "gold" in its name or symbol,
  *                   plus every token in the policy file, plus CoinGecko's RWA ticker mints.
  *   2. Priced       tokens not in the policy file must not be priced like gold; if they are,
- *                   they're named as unknown products, otherwise counted as dust.
+ *                   they're named as unknown products, otherwise counted as dust. One that
+ *                   CoinGecko's gold markets also list is new gold: it is tested for depth too,
+ *                   and waits for a structure review before Aurly will buy it.
  *   3. Issuer       when CoinGecko's RWA tickers are available, the token must appear in them.
  *   4. Policy       allocated gold only, with no programme attached.
  *   5. Tracking     price per gram within POLICY.trackingTolerance of CoinGecko's gold price.
@@ -16,7 +18,7 @@
 import { GRAMS_PER_TROY_OUNCE, POLICY, STEP_USD, USDC_MINT } from "../constants";
 import { fromBaseUnits, gramsPerUnit, usdcBaseUnits, type GoldUnit } from "../units";
 import type { GoldPolicy, PolicyEntry } from "./policy";
-import type { CoinRow, PickResult, PickSources, Rejection, Survivor } from "./types";
+import type { CoinRow, LiquidityRow, PickResult, PickSources, Rejection, Survivor } from "./types";
 import { dustLine, formatPercent, unitPhrase } from "./copy";
 
 interface Candidate {
@@ -84,6 +86,7 @@ export async function runPick(sources: PickSources, policy: GoldPolicy, now = ne
   const rejected: Rejection[] = [];
   const unknownLookAlikes: Rejection[] = [];
   const inPlay: PolicyEntry[] = [];
+  const discovered: Array<{ candidate: Candidate; price: number }> = [];
   let dust = 0;
 
   for (const candidate of candidates) {
@@ -94,6 +97,10 @@ export async function runPick(sources: PickSources, policy: GoldPolicy, now = ne
       continue;
     }
     if (price !== null && pricedLikeGold(price, usdPerGram, POLICY.trackingTolerance)) {
+      if (tickerMints?.has(candidate.mint)) {
+        discovered.push({ candidate, price });
+        continue;
+      }
       unknownLookAlikes.push({
         mint: candidate.mint,
         name: candidate.name,
@@ -158,7 +165,27 @@ export async function runPick(sources: PickSources, policy: GoldPolicy, now = ne
     toDepth.push({ entry, unit, price, gap });
   }
 
-  const liquidity = toDepth.length ? await sources.liquidity(toDepth.map((t) => t.entry.mint)) : new Map();
+  const depthMints = [...toDepth.map((t) => t.entry.mint), ...discovered.map((d) => d.candidate.mint)];
+  const liquidity = depthMints.length ? await sources.liquidity(depthMints) : new Map<string, LiquidityRow>();
+
+  // New gold CoinGecko found that the policy file doesn't know yet: tested, never bought unreviewed.
+  for (const { candidate, price } of discovered) {
+    const liquidityUsd = liquidity.get(candidate.mint)?.liquidityUsd ?? null;
+    const deep = liquidityUsd !== null && liquidityUsd >= POLICY.minLiquidityUsd;
+    unknownLookAlikes.push({
+      mint: candidate.mint,
+      name: candidate.name,
+      symbol: candidate.symbol,
+      stage: deep ? "review" : "depth",
+      reason: deep
+        ? "New gold: CoinGecko's gold markets list it, and it is priced like gold and deep enough. Aurly buys it once its issuer and structure are reviewed."
+        : "New gold that CoinGecko's gold markets list, but too thin to sell back.",
+      issuer: null,
+      source: null,
+      priceUsd: price,
+      liquidityUsd,
+    });
+  }
   const survivors: Survivor[] = [];
   const thin = "Real gold, too thin to sell back.";
 

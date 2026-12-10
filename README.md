@@ -176,7 +176,28 @@ Deterministic, no LLM. Code: `lib/pick/engine.ts`.
 | Issuer | A listed issuer behind it (CoinGecko RWA tickers with an Analyst key; the policy file otherwise) | "Priced like gold, but no issuer behind it." |
 | Policy | One fixed weight of allocated gold, nothing attached | Fund share / programme lines |
 | Depth | Jupiter liquidity **≥ $100K**; $10 in and straight back out each within **1%** of gold's price | "Real gold, too thin to sell back." |
+| New gold | Listed in CoinGecko's gold markets and priced like gold, but not yet in the policy file: depth tested, held for review | "New gold: … Aurly buys it once its issuer and structure are reviewed." |
 | Choose | Most gold per dollar | — |
+
+### What is live and what is fixed
+
+Nothing names the winner in code. Every run fetches the data again; change the market and the pick
+changes (tests: "follows the data", "buys nothing when no token passes").
+
+| Input | Where it comes from | Live? |
+| --- | --- | --- |
+| Which tokens are called gold | CoinGecko `/coins/list` | Every run |
+| Gold's price | CoinGecko `/rwas/markets?ids=gold` | Every run |
+| Each token's price and pools | CoinGecko onchain `/tokens/multi` | Every run |
+| Which tokens have real gold markets (issuer) | CoinGecko `/rwas/gold/tickers` | Every run |
+| Depth and the $10 round trip | Jupiter quotes | Every run |
+| What a token *is*: allocated gold or a fund share, ounce or gram, yield programme attached | `data/gold-policy.json`, one sourced line per issuer | Reviewed by hand |
+| The thresholds: 2%, $100K, 1% | `lib/constants.ts` | Fixed rules, printed by `npm run verify` |
+
+The policy file holds only facts no API gives. It is also a safety net, not a gate on discovery:
+when CoinGecko's gold markets list a token the file doesn't know, and it is priced like gold, Aurly
+tests its depth and shows it as **New gold** waiting for review. It isn't bought until its issuer
+and structure are reviewed, because a token can be priced like gold without being gold.
 
 - **The ranking is idle today.** Only Tether Gold passes every check, so "most gold per dollar"
   decides nothing. The site and this README say so rather than claim the ranking made the pick.

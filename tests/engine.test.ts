@@ -235,6 +235,50 @@ describe("runPick", () => {
     expect(result.winner?.mint).toBe(MINTS.plain);
   });
 
+  it("follows the data: when today's pick loses its depth, the next token that passes wins", async () => {
+    const policy = policyWith([{ mint: MINTS.plain }, { mint: MINTS.plain2 }]);
+    const market = (deepMint: string) =>
+      sources({
+        prices: { [MINTS.plain]: OZ, [MINTS.plain2]: OZ },
+        liquidity: { [deepMint]: 500_000, [deepMint === MINTS.plain ? MINTS.plain2 : MINTS.plain]: 20_000 },
+        gramsPerTen: { [MINTS.plain]: fairGrams * 0.999, [MINTS.plain2]: fairGrams * 0.999 },
+      });
+    expect((await runPick(market(MINTS.plain), policy)).winner?.mint).toBe(MINTS.plain);
+    const after = await runPick(market(MINTS.plain2), policy);
+    expect(after.winner?.mint).toBe(MINTS.plain2);
+    expect(after.rejected.find((r) => r.mint === MINTS.plain)?.reason).toBe("Real gold, too thin to sell back.");
+  });
+
+  it("buys nothing when no token passes, rather than falling back to a favourite", async () => {
+    const policy = policyWith([{ mint: MINTS.plain }]);
+    const result = await runPick(sources({ prices: { [MINTS.plain]: OZ * 1.05 } }), policy);
+    expect(result.winner).toBeNull();
+    expect(result.warnings).toContain("No gold token passed every check. Nothing can be bought right now.");
+  });
+
+  it("finds new gold from CoinGecko's gold markets, tests its depth, and holds it for review", async () => {
+    const coins: CoinRow[] = [
+      { id: "n", name: "New Gold", symbol: "ngld", platforms: { solana: MINTS.lookAlike } },
+      { id: "t", name: "Thin New Gold", symbol: "tgld", platforms: { solana: MINTS.thin } },
+    ];
+    const policy = policyWith([{ mint: MINTS.plain }]);
+    const result = await runPick(
+      sources({
+        coins,
+        tickerMints: new Set([MINTS.plain, MINTS.lookAlike, MINTS.thin]),
+        prices: { [MINTS.plain]: OZ, [MINTS.lookAlike]: OZ, [MINTS.thin]: OZ },
+        liquidity: { [MINTS.plain]: 500_000, [MINTS.lookAlike]: 900_000, [MINTS.thin]: 5_000 },
+        gramsPerTen: { [MINTS.plain]: fairGrams * 0.999 },
+      }),
+      policy,
+    );
+    const row = (mint: string) => result.rejected.find((r) => r.mint === mint);
+    expect(row(MINTS.lookAlike)?.stage).toBe("review");
+    expect(row(MINTS.lookAlike)?.reason).toContain("New gold");
+    expect(row(MINTS.thin)?.stage).toBe("depth");
+    expect(result.winner?.mint).toBe(MINTS.plain);
+  });
+
   it("falls back to the policy file when the tickers cover no known gold", async () => {
     const policy = policyWith([{ mint: MINTS.plain }]);
     const result = await runPick(

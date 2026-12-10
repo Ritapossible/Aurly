@@ -35,6 +35,11 @@ nothing to sign. `/?wallet=<any Solana address>` shows any wallet the same way.
 | Structure | `data/gold-policy.json`, every entry sourced | it is a fund share, or carries a yield programme |
 | Depth | CoinGecko pool reserves, then a real $10 round trip through Jupiter | under $100,000 of liquidity, or $10 in or out costs over 1% |
 
+Nothing names the winner in code: every input above is fetched again on each run, except what a
+token *is* (allocated gold or a fund share, yield attached), which no API gives and the policy file
+states with a source. New gold that CoinGecko's markets list is found and tested automatically, and
+held for review before Aurly will buy it. Full table: [README → What is live and what is fixed](README.md#what-is-live-and-what-is-fixed).
+
 If more than one token passes, the most gold per dollar wins. Today only one passes, so the
 ranking is idle and the page says so.
 

@@ -9,6 +9,7 @@ import { formatPercent, formatUsd } from "@/lib/pick/copy";
 import { solanaRpcUrl } from "@/lib/env";
 import { explorerToken, explorerTx } from "@/lib/explorer";
 import { buildPickResponse } from "@/lib/pick-response";
+import { goldPolicy } from "@/lib/pick/policy";
 import type { ProofFile } from "@/lib/proof";
 
 export const dynamic = "force-dynamic";
@@ -210,7 +211,7 @@ function formatDate(iso: string): string {
 }
 
 function tradeSentence(t: ProofFile["transactions"][number]): string {
-  const name = t.symbol === "XAUt0" ? "Tether Gold" : (t.symbol ?? "gold");
+  const name = goldPolicy.tokens.find((entry) => entry.mint === t.mint || entry.symbol === t.symbol)?.name ?? t.symbol ?? "gold";
   const grams = t.grams >= 1 ? t.grams.toFixed(2) : t.grams.toFixed(3);
   return t.type === "buy"
     ? `Bought ${grams} g of ${name} for ${formatUsd(t.usd)}`

@@ -41,7 +41,7 @@ export interface PickSources {
   quote(inputMint: string, outputMint: string, amount: bigint): Promise<QuoteRow>;
 }
 
-export type Stage = "priced" | "issuer" | "policy" | "tracking" | "depth";
+export type Stage = "priced" | "issuer" | "policy" | "tracking" | "depth" | "review";
 
 export interface Rejection {
   mint: string;

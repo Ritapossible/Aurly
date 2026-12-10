@@ -26,6 +26,7 @@ const STAGE_TAG: Record<Rejection["stage"], string> = {
   issuer: "Issuer",
   policy: "Policy",
   depth: "Liquidity",
+  review: "New",
 };
 
 /** Every token called gold, and the rule each one failed, in the policy's order. */

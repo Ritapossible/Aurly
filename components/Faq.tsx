@@ -1,22 +1,35 @@
 "use client";
 
 import { useEffect } from "react";
+import { useShop } from "@/components/ShopContext";
+import type { Survivor } from "@/lib/pick/types";
 
 /** Plain answers to the questions a careful first-time buyer (or judge) asks. */
 
-const ITEMS: Array<{ id: string; q: string; a: React.ReactNode }> = [
-  {
-    id: "faq-real",
-    q: "Is this real gold?",
-    a: (
+/** The answer to "Is this real gold?", written from the live pick rather than a fixed name. */
+function realGoldAnswer(winner: Survivor | null, loading: boolean): React.ReactNode {
+  if (!winner) {
+    return loading ? (
+      <>Aurly checks every Solana token called gold against CoinGecko data and buys only the one that passes. Checking now…</>
+    ) : (
       <>
-        Aurly buys the one Solana token that passes every check today: Tether Gold (XAUt0). Each token stands for one
-        troy ounce of allocated physical gold, according to its issuer, Tether (TG Commodities). Aurly buys fractions of
-        it, so ten dollars buys a few hundredths of a gram. The issuer, the mint and who can freeze it are listed under{" "}
-        <a href="#transparency">Show the facts</a>.
+        Aurly checks every Solana token called gold against CoinGecko data and buys only one that passes every check. Right
+        now none does, so Aurly isn&apos;t buying anything.
       </>
-    ),
-  },
+    );
+  }
+  const unit = winner.unit === "gram" ? "one gram" : "one troy ounce";
+  return (
+    <>
+      Aurly buys the Solana token that passes every check right now: {winner.name} ({winner.symbol}). Each token stands
+      for {unit} of allocated physical gold, according to its issuer, {winner.issuer}. Aurly buys fractions of it, so ten
+      dollars buys a fraction of a gram. The check runs again before every purchase, so this answer can change. The
+      issuer, the mint and who can freeze it are listed under <a href="#transparency">Show the facts</a>.
+    </>
+  );
+}
+
+const ITEMS: Array<{ id: string; q: string; a: React.ReactNode }> = [
   {
     id: "faq-who-holds",
     q: "Who holds my gold?",
@@ -72,7 +85,7 @@ const ITEMS: Array<{ id: string; q: string; a: React.ReactNode }> = [
   },
   {
     id: "faq-change",
-    q: "What if Tether Gold stops passing the checks?",
+    q: "What if today's gold stops passing the checks?",
     a: (
       <>
         Then Aurly stops buying it and buys whichever token passes, or nothing if none does. The check runs again before
@@ -117,6 +130,9 @@ function useOpenFromHash() {
 
 export function Faq() {
   useOpenFromHash();
+  const { data } = useShop();
+  const winner = data?.pick.winner ?? null;
+  const items = [{ id: "faq-real", q: "Is this real gold?", a: realGoldAnswer(winner, !data) }, ...ITEMS];
   return (
     <section id="faq" className="section" aria-labelledby="faq-title">
       <p className="eyebrow">A few things worth knowing</p>
@@ -124,7 +140,7 @@ export function Faq() {
         Questions, answered plainly.
       </h2>
       <div className="faq">
-        {ITEMS.map((item) => (
+        {items.map((item) => (
           <details key={item.id} id={item.id} className="faq-item">
             <summary className="faq-question">{item.q}</summary>
             <div className="faq-answer">{item.a}</div>

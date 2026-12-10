@@ -81,6 +81,8 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
   on x-real-ip, not the spoofable first x-forwarded-for. 101 tests.
 - 2026-12-10: JUDGE.md (claims with links, limits), docs/ROADMAP.md; /api/pick sends
   Access-Control-Allow-Origin: * so other apps can read the check.
+- 2026-12-10: no fixed winner anywhere: FAQ and /proof name the live pick; tokens in CoinGecko's gold
+  markets but not in the policy file are depth-tested and shown as "New gold" (stage "review"). 104 tests.
 - Next: Privy email sign-in once Rita sends the App ID (public; NEXT_PUBLIC_PRIVY_APP_ID). Vercel env
   vars, real $10 buys into /proof, video, X post, submit by 15 Dec 23:59 UTC.
 
