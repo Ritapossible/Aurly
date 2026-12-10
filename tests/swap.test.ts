@@ -43,6 +43,7 @@ function deps(overrides: Partial<SwapDeps> & { outFor?: (amount: bigint) => bigi
       }) as JupiterQuote,
     build: async () => ({ swapTransaction: unsignedTx(wallet), lastValidBlockHeight: 1 }),
     decimals: async () => 6,
+    simulate: async () => {},
     ...overrides,
   };
 }
@@ -207,5 +208,29 @@ describe("previewSell", () => {
     const { previewSell } = await import("@/lib/swap");
     await expect(previewSell(USDC_MINT, "10000", deps())).rejects.toMatchObject({ status: 400 });
     await expect(previewSell(XAUT0, "-5", deps())).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("simulation before the wallet sees it", () => {
+  it("passes the quoted amounts to the simulation", async () => {
+    const seen: unknown[] = [];
+    await prepareSwap(
+      { wallet: wallet.toBase58(), direction: "buy", usd: 10 },
+      deps({ outFor: fairBuy, simulate: async (_b, _w, expect, direction) => void seen.push({ ...expect, direction }) }),
+    );
+    expect(seen).toEqual([{ inMint: USDC_MINT, inAmount: 10_000_000n, outMint: XAUT0, minOut: 0n, direction: "buy" }]);
+  });
+
+  it("returns nothing when the simulation refuses the transaction", async () => {
+    const request = prepareSwap(
+      { wallet: wallet.toBase58(), direction: "buy", usd: 10 },
+      deps({
+        outFor: fairBuy,
+        simulate: async () => {
+          throw new UnsafeSwapError("Would take 5 of some other token");
+        },
+      }),
+    );
+    await expect(request).rejects.toBeInstanceOf(UnsafeSwapError);
   });
 });

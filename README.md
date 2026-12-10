@@ -171,11 +171,15 @@ Full request and response shapes: [docs/API.md](docs/API.md).
 - **Jupiter is checked, not trusted.** The quote must match the requested mints and amount at
   0.5% slippage, and the transaction must be unsigned, paid for by the user's wallet, and need no
   other signature. Anything else is refused (HTTP 502).
+- **Simulated before you see it.** Each transaction is run on mainnet first. It must take exactly
+  the quoted USDC or gold, bring in at least the quoted minimum, touch no other token, spend at most
+  0.01 SOL and leave every token account's owner, delegate and close authority as they were.
 - **Cost guard.** A buy costing more than 1% over CoinGecko's gold price is refused; a poor sell
   price is never blocked but is stated.
 - **Stale data.** If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes,
   marked as such). Trades need a pick under 2 minutes old.
-- **Rate limits** per client on `/api/swap` (20/min) and `/api/holdings` (60/min).
+- **Rate limits** per client on `/api/swap` (20/min) and `/api/holdings` (60/min), keyed on the
+  address the host sets (`x-real-ip`), never on one the caller can write.
 - **Proof can't overclaim.** `proof:add` records what the chain shows the signer's balances did,
   and refuses failed or non-USDC transactions.
 

@@ -7,6 +7,8 @@ import { buildSwapTransaction, getQuote, getTokenDecimals, NotTradableError } fr
 import { pickForTrade, PickUnavailableError } from "@/lib/pick/live";
 import { fail, routeLimiter } from "@/lib/route";
 import { prepareSwap, SwapRejected, UnsafeSwapError } from "@/lib/swap";
+import { simulateAndCheck } from "@/lib/simulate";
+import { rpc } from "@/lib/solana";
 import type { SwapResponse } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ export async function POST(request: NextRequest) {
       quote: getQuote,
       build: buildSwapTransaction,
       decimals: getTokenDecimals,
+      simulate: (base64, wallet, expect, direction) => simulateAndCheck(rpc(), base64, wallet, expect, direction),
     });
     return NextResponse.json<SwapResponse>(swap, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

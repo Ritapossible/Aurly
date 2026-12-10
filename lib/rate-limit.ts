@@ -38,7 +38,14 @@ export function createRateLimiter(options: { limit: number; windowMs: number; ma
 }
 
 /** The client's address as the host reports it. Falls back to one shared bucket. */
+/**
+ * The caller's address for rate limiting. `x-real-ip` is set by the hosting platform (Vercel)
+ * and can't be supplied by the caller. Without it, the last `x-forwarded-for` entry is the one
+ * the nearest proxy added; the first entry is whatever the caller chose to send, so it is never used.
+ */
 export function clientKey(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
+  const real = headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const hops = headers.get("x-forwarded-for")?.split(",").map((h) => h.trim()).filter(Boolean) ?? [];
+  return hops.at(-1) || "unknown";
 }

@@ -7,7 +7,7 @@ const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA
 const TOKEN_2022_PROGRAM = new PublicKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
 
 let connection: Connection | null = null;
-function rpc(): Connection {
+export function rpc(): Connection {
   connection ??= new Connection(solanaRpcUrl(), "confirmed");
   return connection;
 }

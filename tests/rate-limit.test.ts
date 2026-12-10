@@ -24,9 +24,14 @@ describe("rate limiter", () => {
     expect(check("a").ok).toBe(true);
   });
 
-  it("keys on the first forwarded address", () => {
-    expect(clientKey(new Headers({ "x-forwarded-for": "1.2.3.4, 10.0.0.1" }))).toBe("1.2.3.4");
-    expect(clientKey(new Headers({ "x-real-ip": "5.6.7.8" }))).toBe("5.6.7.8");
+  it("prefers the platform's x-real-ip, which the caller can't set", () => {
+    expect(clientKey(new Headers({ "x-real-ip": "5.6.7.8", "x-forwarded-for": "9.9.9.9" }))).toBe("5.6.7.8");
+  });
+
+  it("never trusts the caller-supplied first x-forwarded-for entry", () => {
+    // A caller rotating a fake first hop must still land on the same key: the hop the proxy added.
+    expect(clientKey(new Headers({ "x-forwarded-for": "1.1.1.1, 10.0.0.1" }))).toBe("10.0.0.1");
+    expect(clientKey(new Headers({ "x-forwarded-for": "2.2.2.2, 10.0.0.1" }))).toBe("10.0.0.1");
     expect(clientKey(new Headers())).toBe("unknown");
   });
 });

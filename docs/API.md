@@ -77,7 +77,11 @@ Before returning, the server checks that:
 - the buy costs at most 1% over gold;
 - Jupiter's quote is exactly the requested trade with 0.5% slippage;
 - the transaction's fee payer is the user's wallet, it needs no other signature, and it isn't
-  already signed.
+  already signed;
+- a simulation of the transaction on mainnet moves exactly the quoted amount out of the wallet,
+  brings in at least the quote's minimum, takes no other token and at most 0.01 SOL, and changes
+  no token account's owner, delegate or close authority (409 with the reason if the test run fails,
+  502 if it moves anything else).
 
 Selling is never blocked on price, so the user can always leave; a poor price comes back as
 `warning`.
@@ -132,9 +136,9 @@ the pick has failed and nothing recent can be shown.
 | Status | When | Show |
 | --- | --- | --- |
 | 400 | Bad wallet, direction, amount or mint | The `error` sentence |
-| 409 | Buy would cost > 1% over gold; no token passes; a buy names another token; no route | The `error` sentence; offer a smaller amount for cost |
+| 409 | Buy would cost > 1% over gold; no token passes; a buy names another token; no route; the test run failed (not enough USDC, gold or SOL) | The `error` sentence; offer a smaller amount for cost |
 | 413 | Body over 2 KB | — |
-| 429 | Rate limit; `Retry-After` header in seconds | "Too many requests" |
+| 429 | Rate limit per client (`x-real-ip`, else the last `x-forwarded-for` hop); `Retry-After` header in seconds | "Too many requests" |
 | 502 | Jupiter returned an unexpected quote or transaction; it was not used | Ask to try again |
 | 503 | Live data unavailable (for a trade: no pick under 2 minutes old) | Ask to try again in a minute |
 

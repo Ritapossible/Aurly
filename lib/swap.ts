@@ -25,6 +25,16 @@ export interface SwapDeps {
   build(quote: JupiterQuote, userPublicKey: string): Promise<SwapTransaction>;
   /** The mint's decimals from a trusted source, or null if unknown. */
   decimals(mint: string): Promise<number | null>;
+  /**
+   * Runs the transaction in a simulation and refuses it unless the wallet's balances change
+   * exactly as quoted (lib/simulate.ts). Throws SwapRejected or UnsafeSwapError.
+   */
+  simulate(
+    base64: string,
+    wallet: PublicKey,
+    expect: { inMint: string; inAmount: bigint; outMint: string; minOut: bigint },
+    direction: "buy" | "sell",
+  ): Promise<void>;
 }
 
 /** A request the server refuses, with the HTTP status and a sentence for the user. */
@@ -114,6 +124,12 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
     }
     const tx = await deps.build(quote, wallet.toBase58());
     checkTransaction(tx.swapTransaction, wallet);
+    await deps.simulate(
+      tx.swapTransaction,
+      wallet,
+      { inMint: USDC_MINT, inAmount: amount, outMint: winner.mint, minOut: BigInt(quote.otherAmountThreshold) },
+      "buy",
+    );
     return {
       direction,
       mint: winner.mint,
@@ -139,6 +155,12 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
   );
   const tx = await deps.build(quote, wallet.toBase58());
   checkTransaction(tx.swapTransaction, wallet);
+  await deps.simulate(
+    tx.swapTransaction,
+    wallet,
+    { inMint: entry.mint, inAmount: BigInt(quote.inAmount), outMint: USDC_MINT, minOut: BigInt(quote.otherAmountThreshold) },
+    "sell",
+  );
   return {
     direction,
     mint: entry.mint,
