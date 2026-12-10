@@ -133,6 +133,43 @@ export function checkBalanceChanges(
   }
 }
 
+/** Enough lamports for a network fee; below this the transaction can't even be tried. */
+const MIN_FEE_LAMPORTS = 10_000;
+
+/**
+ * What the wallet is missing for this trade, read from its accounts before any simulation, so an
+ * empty wallet gets a plain sentence instead of a failed test run. Null when it has enough.
+ */
+export function fundsShortfall(
+  owner: string,
+  addresses: string[],
+  before: Array<RawAccount | null>,
+  expect: SimExpectation,
+  direction: "buy" | "sell",
+): SwapRejected | null {
+  let held = 0n;
+  addresses.forEach((_, i) => {
+    const info = before[i];
+    const token = info && i > 0 ? decodeTokenAccount(info.data) : null;
+    if (token && token.owner === owner && token.mint === expect.inMint) held += token.amount;
+  });
+  if (held < expect.inAmount) {
+    return new SwapRejected(
+      409,
+      direction === "buy"
+        ? held === 0n
+          ? "This wallet has no USDC on Solana yet. Add some, then try again."
+          : "This wallet doesn't have enough USDC for that. Try a smaller amount."
+        : "This wallet doesn't hold that much gold.",
+    );
+  }
+  const wallet = before[0];
+  if (!wallet || wallet.lamports < MIN_FEE_LAMPORTS) {
+    return new SwapRejected(409, "This wallet needs a little SOL for the network fee.");
+  }
+  return null;
+}
+
 /** A refusal the user can act on, from a failed simulation's logs. */
 export function explainSimulationError(logs: string[] | null, direction: "buy" | "sell", err: unknown = null): SwapRejected {
   const text = `${(logs ?? []).join("\n")}\n${JSON.stringify(err)}`.toLowerCase();
@@ -221,6 +258,8 @@ export async function simulateAndCheck(
 
   const keys = addresses.map((a) => new PublicKey(a));
   const before = await connection.getMultipleAccountsInfo(keys, "confirmed");
+  const shortfall = fundsShortfall(owner, addresses, before.map((info) => toRaw(info)), expect, direction);
+  if (shortfall) throw shortfall;
 
   // The same transaction, simulated once per batch of accounts, in parallel; the wallet is in every batch.
   const tokenAddresses = addresses.slice(1);

@@ -137,3 +137,23 @@ describe("which accounts are watched", () => {
     expect(watched).not.toContain(readOnly.toBase58());
   });
 });
+
+describe("fundsShortfall", async () => {
+  const { fundsShortfall } = await import("@/lib/simulate");
+  const owner = wallet.toBase58();
+  const sol = (lamports: number): RawAccount => ({ lamports, owner: SystemProgram.programId.toBase58(), data: Buffer.alloc(0) });
+  const expectBuy = { inMint: USDC.toBase58(), inAmount: 10_000_000n, outMint: GOLD.toBase58(), minOut: 1n };
+  const addrs = [owner, "a", "b"];
+
+  it("says plainly when the wallet has no USDC, too little, or no SOL", () => {
+    expect(fundsShortfall(owner, addrs, [sol(1e9), null, null], expectBuy, "buy")?.message).toMatch(/no USDC on Solana yet/);
+    expect(fundsShortfall(owner, addrs, [sol(1e9), tokenAccount(USDC, 5_000_000n), null], expectBuy, "buy")?.message).toMatch(/enough USDC/);
+    expect(fundsShortfall(owner, addrs, [sol(0), tokenAccount(USDC, 10_000_000n), null], expectBuy, "buy")?.message).toMatch(/little SOL/);
+    expect(fundsShortfall(owner, addrs, [null, tokenAccount(USDC, 10_000_000n), null], expectBuy, "buy")?.message).toMatch(/little SOL/);
+  });
+
+  it("passes a funded wallet and ignores tokens it doesn't own", () => {
+    expect(fundsShortfall(owner, addrs, [sol(1e9), tokenAccount(USDC, 10_000_000n), null], expectBuy, "buy")).toBeNull();
+    expect(fundsShortfall(owner, addrs, [sol(1e9), tokenAccount(USDC, 10_000_000n, { owner: thief }), null], expectBuy, "buy")?.status).toBe(409);
+  });
+});
