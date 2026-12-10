@@ -1,6 +1,6 @@
 # For judges
 
-## Three checks, three minutes
+## Check Aurly in three minutes
 
 Each claim is checked by a link, not by reading on. The numbers are from the live check on
 10 Dec 2026; the links show today's.
@@ -17,7 +17,7 @@ Each claim is checked by a link, not by reading on. The numbers are from the liv
 3. **The pick isn't AI, and you can run it yourself.** `git clone https://github.com/Ritapossible/Aurly && cd Aurly && npm install && npm run verify`
    prints the same log in a terminal with no wallet and no key.
 
-**The thread through all of it:** buying gold on Solana is easy; knowing which gold is hard.
+**In one line:** buying gold on Solana is easy; knowing which gold is hard.
 Aurly makes the knowing public, checkable and repeated before every purchase.
 
 ## No wallet? Two clicks
@@ -51,7 +51,7 @@ ranking is idle and the page says so.
 
 101 tests. Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## What is not claimed
+## Limits, stated plainly
 
 - **No yield.** Gold sitting in your wallet earns nothing. Aurly refused the one candidate that
   offers yield, on purpose.

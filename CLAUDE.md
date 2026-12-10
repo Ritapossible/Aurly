@@ -79,7 +79,7 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
 - 2026-12-10: every swap simulated before it is returned (lib/simulate.ts: balance changes must match
   the quote; batches of 17 token accounts because public RPC caps simulation at 18); rate limit keyed
   on x-real-ip, not the spoofable first x-forwarded-for. 101 tests.
-- 2026-12-10: JUDGE.md (three checks, what is not claimed), docs/ROADMAP.md; /api/pick sends
+- 2026-12-10: JUDGE.md (claims with links, limits), docs/ROADMAP.md; /api/pick sends
   Access-Control-Allow-Origin: * so other apps can read the check.
 - Next: Privy email sign-in once Rita sends the App ID (public; NEXT_PUBLIC_PRIVY_APP_ID). Vercel env
   vars, real $10 buys into /proof, video, X post, submit by 15 Dec 23:59 UTC.

@@ -16,8 +16,8 @@ Telegram or Discord show a preview card.
 
 ## For judges: check it in 5 minutes
 
-**Start with [JUDGE.md](JUDGE.md):** three claims, each proved by a link, plus what Aurly does
-not claim. Where it goes next: [docs/ROADMAP.md](docs/ROADMAP.md).
+**Start with [JUDGE.md](JUDGE.md):** three claims, each proved by a link, plus Aurly's limits.
+Where it goes next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ```bash
 git clone https://github.com/Ritapossible/Aurly.git && cd Aurly
