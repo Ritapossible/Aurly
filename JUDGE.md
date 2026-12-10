@@ -27,6 +27,17 @@ Press **Try without a wallet** in the header. You see a real wallet's gold read-
 paperclip, a goal as a chain of paperclips, and a live sell quote from Jupiter. Nothing to install,
 nothing to sign. `/?wallet=<any Solana address>` shows any wallet the same way.
 
+## The buy as a link (Solana Blink)
+
+The weekly buy is a [Solana Action](https://solana.com/docs/advanced/actions), so a link can be the
+purchase. Open
+[dial.to's preview of it](https://dial.to/?action=solana-action%3Ahttps%3A%2F%2Faurly.vercel.app%2Fapi%2Factions%2Fbuy)
+(or paste `https://aurly.vercel.app/api/actions/buy` into dial.to). The card names today's pick and
+gold's gram price from CoinGecko, with $5, $10, $25 and a custom amount ($1 to $500). A press goes
+through the same server path as the app: live pick, quote checks, a mainnet simulation that must
+match the quote, then an unsigned transaction for your wallet to sign. A bad wallet or amount gets
+the same plain sentence the app shows. The saving-day calendar reminder links to this Blink.
+
 ## What the check is
 
 | Test | Source | A token fails if |

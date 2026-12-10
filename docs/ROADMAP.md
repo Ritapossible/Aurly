@@ -15,6 +15,9 @@ Nothing here is built yet unless it is under "Shipped".
 - Saving: goals in grams (ring, chain, coin), a weekly saving day in the calendar, progress cards,
   prices in 19 local currencies.
 - Proof: every trade on /proof, live refusals, a read-only view of any wallet.
+- Reminders that act: the buy is a Solana Action (`/api/actions/buy`, a Blink), and the weekly
+  calendar reminder links to it, so the saving day is one tap, still signed by the user. Next: measure
+  the week-4 return rate on /proof.
 
 ## Next: the first gram without USDC (January 2027)
 
@@ -25,7 +28,6 @@ The hardest step today is the first one: a saver in Lagos has naira, not USDC an
 | **Email sign-in** with an embedded Solana wallet (Privy) | No seed phrase, no extension | Sign-in to first quote in under a minute on a phone |
 | **Local on-ramp**: pay by bank transfer or mobile money, receive USDC in that wallet | Naira, cedis and shillings in; gold out | A first $10 buy with no exchange account |
 | **Network fees covered** for the first purchases | "Needs a little SOL" stops most first buys | A new wallet buys with zero SOL |
-| **Reminders that act**: the weekly reminder opens a Solana Action (a link that is the buy) | The saving day becomes one tap, still signed by the user | Week-4 return rate measured on /proof |
 
 ## Then: save together (Q1 2027)
 

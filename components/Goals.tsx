@@ -23,6 +23,7 @@ import {
 import { formatPercent } from "@/lib/pick/copy";
 import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
 import { SITE_URL } from "@/lib/site";
+import { blinkShareUrl, dialToUrl } from "@/lib/blink";
 import { Paperclip } from "./Paperclip";
 import { useShop } from "./ShopContext";
 
@@ -191,6 +192,7 @@ function GoalPanel({ goal, usdPerGram }: { goal: Goal; usdPerGram: number }) {
 
       <div className="goal-tools">
         <SavingDay goal={goal} />
+        <BuyLink />
         {milestone && <ShareProgress goal={goal} grams={grams} sentence={milestoneSentence(milestone, goal)} />}
       </div>
 
@@ -239,7 +241,10 @@ function SavingDay({ goal }: { goal: Goal }) {
   return (
     <div className="tool">
       <p className="tool-title">Saving day</p>
-      <p className="tool-text">A weekly reminder in your own calendar. Nothing is bought without you.</p>
+      <p className="tool-text">
+        A weekly reminder in your own calendar. Its link is the buy itself: one tap, your wallet signs. Nothing is
+        bought without you.
+      </p>
       <div className="tool-row">
         <label className="field field-inline">
           <span className="sr-only">Day of the week</span>
@@ -253,6 +258,39 @@ function SavingDay({ goal }: { goal: Goal }) {
         </label>
         <button type="button" className="button button-outline button-small" onClick={download}>
           Add to calendar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The buy as a Solana Blink: a link that is itself the purchase, signed in the opener's wallet. */
+function BuyLink() {
+  const { stepUsd } = useShop();
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(blinkShareUrl(SITE_URL));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* Clipboard blocked; the Blink is still one tap away on the other button. */
+    }
+  };
+
+  return (
+    <div className="tool">
+      <p className="tool-title">Buy in one tap</p>
+      <p className="tool-text">
+        A Solana Blink: a link that is the buy. It runs the same live check and asks your own wallet to sign.
+      </p>
+      <div className="tool-row">
+        <a className="button button-outline button-small" href={dialToUrl(SITE_URL, stepUsd)} target="_blank" rel="noreferrer">
+          Open as a Blink
+        </a>
+        <button type="button" className="button button-outline button-small" onClick={() => void copy()}>
+          {copied ? "Link copied" : "Copy buy link"}
         </button>
       </div>
     </div>

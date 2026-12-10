@@ -139,6 +139,25 @@ that answered (`scope: "instance"`); on Vercel another instance can report a dif
   "policyVersion": 1, "pick": { "scope": "instance", "lastGoodAt": "…", "ageSeconds": 12, "lastFailureAt": null, "lastError": null } }
 ```
 
+## `GET`, `POST`, `OPTIONS /api/actions/buy` (Solana Action / Blink)
+Follows the [Solana Actions spec](https://solana.com/docs/advanced/actions). Every response,
+OPTIONS included, carries `Access-Control-Allow-Origin: *`, the Actions methods and headers,
+`X-Action-Version` and `X-Blockchain-Ids: solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (mainnet).
+
+- **GET** → `{ type: "action", icon, title, description, label, links: { actions } }`. The
+  description names the live pick and gold's gram price and ends "Data by CoinGecko API." Actions:
+  `$5`, `$10`, `$25` (`/api/actions/buy?amount=N`) and one custom `amount` parameter (number, 1–500).
+  When the check is down or nothing passes, the card is `disabled` with `error.message`.
+- **POST** `{ "account": "<wallet>" }` to `/api/actions/buy?amount=10` (an `amount` in the body is
+  used when the URL has none) → `{ type: "transaction", transaction, message }`. Built by
+  `prepareSwap` exactly as `POST /api/swap` builds a buy: live pick under 2 minutes old,
+  `checkQuote`, cost guard, `checkTransaction`, mainnet simulation that must match the quote.
+- **Errors** → `{ "message": "<the same sentence /api/swap gives>" }` with the same status codes.
+  Rate limits: GET 60 a minute, POST 20 a minute per client (the swap budget).
+
+`/actions.json` maps `/buy` to this route; `/buy` itself redirects a plain browser to `/app`.
+Links are built in `lib/blink.ts`; the handlers are in `lib/actions.ts`.
+
 ## Status codes
 | Status | When | Show |
 | --- | --- | --- |

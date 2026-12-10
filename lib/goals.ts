@@ -3,6 +3,7 @@
  * functions, safe on client and server. The goal itself is kept in the browser (lib/client/goal.ts).
  */
 import { GRAMS_PER_TROY_OUNCE, PAPERCLIP_GRAMS } from "./constants";
+import { dialToUrl } from "./blink";
 
 export type GoalItem = "ring" | "chain" | "coin" | "custom";
 
@@ -120,9 +121,18 @@ function icsText(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
+/** RFC 5545 folding: lines over 75 octets continue on the next line after a space. Text here is ASCII. */
+function foldIcsLine(line: string): string {
+  if (line.length <= 75) return line;
+  const parts = [line.slice(0, 75)];
+  for (let i = 75; i < line.length; i += 74) parts.push(" " + line.slice(i, i + 74));
+  return parts.join("\r\n");
+}
+
 /**
- * A weekly calendar reminder at 09:00 on the saving day, as an .ics file. It links back to the
- * site; nothing is bought automatically.
+ * A weekly calendar reminder at 09:00 on the saving day, as an .ics file. Its link is the buy
+ * itself, as a Blink (lib/blink.ts): one tap opens it and the user's own wallet signs. Nothing is
+ * bought automatically.
  */
 export function weeklyReminderIcs(day: Weekday, goal: Goal, siteUrl: string, stepUsd: number, now = new Date()): string {
   const index = WEEKDAYS.indexOf(day);
@@ -134,6 +144,7 @@ export function weeklyReminderIcs(day: Weekday, goal: Goal, siteUrl: string, ste
   if (add === 0 && now.getTime() > start.getTime()) add = 7;
   start.setDate(start.getDate() + add);
   const end = new Date(start.getTime() + 15 * 60_000);
+  const blink = dialToUrl(siteUrl, stepUsd);
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const lines = [
     "BEGIN:VCALENDAR",
@@ -147,8 +158,8 @@ export function weeklyReminderIcs(day: Weekday, goal: Goal, siteUrl: string, ste
     `DTEND:${icsDate(end)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${ICS_DAYS[index]}`,
     `SUMMARY:${icsText(`Add $${stepUsd} of gold to your paperclip`)}`,
-    `DESCRIPTION:${icsText(`Saving toward ${goal.label.toLowerCase()} (${formatGrams(goal.grams)}). Open ${siteUrl} to add $${stepUsd}.`)}`,
-    `URL:${siteUrl}`,
+    `DESCRIPTION:${icsText(`Saving toward ${goal.label.toLowerCase()} (${formatGrams(goal.grams)}). Add $${stepUsd} in one tap: ${blink}`)}`,
+    `URL:${blink}`,
     "BEGIN:VALARM",
     "TRIGGER:PT0M",
     "ACTION:DISPLAY",
@@ -157,7 +168,7 @@ export function weeklyReminderIcs(day: Weekday, goal: Goal, siteUrl: string, ste
     "END:VEVENT",
     "END:VCALENDAR",
   ];
-  return lines.join("\r\n") + "\r\n";
+  return lines.map(foldIcsLine).join("\r\n") + "\r\n";
 }
 
 /** Parameters of a shared progress card. Validated: these come from a URL anyone can edit. */

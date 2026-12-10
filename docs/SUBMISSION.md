@@ -23,6 +23,11 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 6. Record the video (script below), upload it (YouTube unlisted or Loom), and add the link above
    and to the README.
 7. Paste a link to the share image into https://www.opengraph.xyz to check the preview.
+8. Open the Blink in dial.to
+   (https://dial.to/?action=solana-action%3Ahttps%3A%2F%2Faurly.vercel.app%2Fapi%2Factions%2Fbuy) and
+   check that the card names the live pick. Register the Action with Dialect
+   (https://dial.to/register) so `https://aurly.vercel.app/buy` unfurls as a buy button on X;
+   until it is registered, X shows a plain link.
 
 ## Superteam Earn submission
 
@@ -70,6 +75,9 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > the server checks that the transaction is unsigned, paid by the user and costs no more than 1%
 > over gold's price, then simulates it on mainnet and refuses it unless the balance changes match
 > the quote exactly. Only then does the user's wallet sign it. Balances come from Solana RPC.
+> The same buy is a Solana Action (a Blink) at /api/actions/buy: a link that is the purchase,
+> going through the same checks and simulation. The weekly saving-day reminder links to it, so
+> saving is one tap from the calendar.
 
 **Links:** live site, proof page, GitHub, judge guide (https://github.com/Ritapossible/Aurly/blob/main/JUDGE.md), roadmap (https://github.com/Ritapossible/Aurly/blob/main/docs/ROADMAP.md), video (above).
 
@@ -83,6 +91,8 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > A paperclip weighs a gram. Fill yours 📎
 >
 > https://aurly.vercel.app
+>
+> Or buy right here, as a Blink: https://aurly.vercel.app/buy
 >
 > Built for Long Tail by @coingecko_api × @SuperteamEarn #Solana
 

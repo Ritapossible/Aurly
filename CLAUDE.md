@@ -92,6 +92,9 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
 - 2026-12-10: "Launch app" on the landing page opens /app (components/AppScreen.tsx): Buy/Sell tabs,
   amount picker ($1–$500), live preview, holdings card. Empty wallets get a plain "no USDC yet" before
   the test run. Privy dropped (not needed). 126 tests.
+- 2026-12-10: the buy as a Solana Action / Blink (lib/actions.ts, app/api/actions/buy, /actions.json, /buy):
+  same prepareSwap path as /api/swap; calendar reminder links to it via dial.to; "Buy in one tap" tool
+  beside the goals. Owner still to register the Action with Dialect. 151 tests.
 - Next: real $10 buys into /proof, video, X post, submit by 15 Dec 23:59 UTC.
 
 ## Working conventions

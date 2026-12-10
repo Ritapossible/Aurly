@@ -89,12 +89,17 @@ describe("share cards", () => {
 });
 
 describe("saving-day reminder", () => {
-  it("is a weekly event on the chosen day, linking back, buying nothing", () => {
+  it("is a weekly event on the chosen day whose link is the buy as a Blink, buying nothing itself", () => {
     // Wednesday 9 Dec 2026, 10:00 local: the next Friday is 11 Dec.
-    const ics = weeklyReminderIcs("Friday", ring, "https://aurly.vercel.app", 10, new Date(2026, 11, 9, 10, 0));
+    const raw = weeklyReminderIcs("Friday", ring, "https://aurly.vercel.app", 10, new Date(2026, 11, 9, 10, 0));
+    // RFC 5545: no line longer than 75 octets; long ones are folded with CRLF and a space.
+    for (const line of raw.split("\r\n")) expect(line.length).toBeLessThanOrEqual(75);
+    const ics = raw.replace(/\r\n /g, "");
     expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=FR");
     expect(ics).toContain("DTSTART:20261211T090000");
-    expect(ics).toContain("URL:https://aurly.vercel.app");
+    const url = new URL(/^URL:(.+)$/m.exec(ics)![1]!.trim());
+    expect(url.origin).toBe("https://dial.to");
+    expect(url.searchParams.get("action")).toBe("solana-action:https://aurly.vercel.app/api/actions/buy?amount=10");
     expect(ics).toContain("SUMMARY:Add $10 of gold to your paperclip");
     expect(ics.split("\r\n")[0]).toBe("BEGIN:VCALENDAR");
   });
