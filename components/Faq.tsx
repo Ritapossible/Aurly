@@ -52,6 +52,24 @@ const ITEMS: Array<{ id: string; q: string; a: React.ReactNode }> = [
     ),
   },
   {
+    id: "faq-wallet",
+    q: "I don't have a Solana wallet. What do I do?",
+    a: (
+      <>
+        A wallet is a free app that holds your gold; Aurly never does. Install{" "}
+        <a href="https://phantom.com" target="_blank" rel="noopener noreferrer">
+          Phantom
+        </a>{" "}
+        or{" "}
+        <a href="https://solflare.com" target="_blank" rel="noopener noreferrer">
+          Solflare
+        </a>{" "}
+        as a browser extension, or as a phone app and open Aurly in the app&apos;s own browser. Then press Connect
+        wallet. To look around first, <a href="/app?demo=1">try Aurly without a wallet</a>.
+      </>
+    ),
+  },
+  {
     id: "faq-usdc",
     q: "I don't have USDC yet. How do I start?",
     a: (

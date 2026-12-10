@@ -14,6 +14,7 @@ import { MAX_BUY_USD, MIN_BUY_USD } from "@/lib/constants";
 import { Paperclip } from "./Paperclip";
 import { phaseLabel, TRADE_STATUS_ID, useShop } from "./ShopContext";
 import { PhaseNote, SellForm } from "./TradeParts";
+import { useNoWallet } from "./WalletButton";
 
 const PRESETS = [10, 25, 50, 100];
 type Tab = "buy" | "sell";
@@ -240,6 +241,7 @@ function BuyForm() {
       <button type="button" className="button button-primary trade-submit" disabled={action.disabled} onClick={action.onClick}>
         {action.label}
       </button>
+      {!connected && !demo && <NoWalletHelp />}
       <p id="buy-limits" className="trade-muted">
         ${MIN_BUY_USD} to ${MAX_BUY_USD} per buy, paid in USDC on Solana. You also need a little SOL for the network fee.
       </p>
@@ -252,6 +254,17 @@ function BuyForm() {
         </p>
       )}
     </>
+  );
+}
+
+function NoWalletHelp() {
+  const noWallet = useNoWallet();
+  if (!noWallet) return null;
+  return (
+    <p className="trade-muted">
+      No Solana wallet in this browser. <a href="/#faq-wallet">How to get one</a> or{" "}
+      <a href="/app?demo=1">try without a wallet</a>.
+    </p>
   );
 }
 
@@ -278,6 +291,7 @@ function HoldingCard() {
           <button type="button" className="button button-outline holding-connect" onClick={connectWallet}>
             Connect wallet
           </button>
+          <NoWalletHelp />
         </>
       ) : (
         <>
