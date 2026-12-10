@@ -15,13 +15,20 @@ import type { PickResponse } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * How long the first render waits for the pick. A warm cache answers at once; a cold one can take
+ * several seconds, so the page is sent without it, the browser asks /api/pick, and the computation
+ * that was started here keeps going and fills the cache for that request.
+ */
+const INITIAL_PICK_WAIT_MS = 1_500;
+
 async function initialPick(): Promise<PickResponse | null> {
-  try {
-    return await buildPickResponse();
-  } catch (error) {
+  const pick = buildPickResponse().catch((error) => {
     console.error("initial pick failed", error);
     return null;
-  }
+  });
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), INITIAL_PICK_WAIT_MS));
+  return Promise.race([pick, timeout]);
 }
 
 export default async function Home() {

@@ -11,7 +11,7 @@ export async function GET() {
     const body = await buildPickResponse();
     return NextResponse.json<PickResponse>(body, {
       headers: {
-        "Cache-Control": body.stale ? "no-store" : "public, max-age=15, stale-while-revalidate=45",
+        "Cache-Control": body.stale ? "no-store" : "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
         // Public data: any wallet or app may ask which Solana gold is real.
         "Access-Control-Allow-Origin": "*",
       },

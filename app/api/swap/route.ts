@@ -12,6 +12,8 @@ import { rpc, tokenDecimals } from "@/lib/solana";
 import type { SwapResponse } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
+/** Quote, build and several parallel simulations; the browser gives up at 55 seconds. */
+export const maxDuration = 60;
 
 const limited = routeLimiter("swap", 20, 60_000);
 const MAX_BODY_BYTES = 2_048;
