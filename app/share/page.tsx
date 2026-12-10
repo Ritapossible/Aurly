@@ -66,7 +66,7 @@ export default async function SharePage({ searchParams }: Props) {
             <Link className="button button-white" href="/#goals">
               Start your own goal
             </Link>
-            <Link className="button button-outline" href="/?demo=1">
+            <Link className="button button-outline" href="/app?demo=1">
               See an example
             </Link>
           </div>

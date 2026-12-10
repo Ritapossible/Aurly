@@ -15,8 +15,8 @@ import { fromBaseUnits, gramsPerUnit, usdcBaseUnits } from "./units";
 import type { JupiterQuote, SwapTransaction } from "./jupiter";
 import type { SwapResponse } from "./api";
 
-export const MIN_BUY_USD = 1;
-export const MAX_BUY_USD = 500;
+export { MIN_BUY_USD, MAX_BUY_USD } from "./constants";
+import { MIN_BUY_USD, MAX_BUY_USD } from "./constants";
 
 export interface SwapDeps {
   /** The pick to trade against; must be recent. */

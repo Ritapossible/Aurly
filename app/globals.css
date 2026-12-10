@@ -1806,34 +1806,6 @@ code,
   scroll-margin: 96px;
 }
 
-.sell-panel {
-  margin-top: 18px;
-  max-width: 52ch;
-  padding: 16px 18px;
-  border-radius: var(--radius-small);
-  border: 1px solid var(--line-strong);
-  background: var(--card);
-}
-
-.sell-panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.sell-panel-title {
-  margin: 0;
-  font-weight: 600;
-}
-
-.sell-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
 .chip {
   font: inherit;
   font-size: 0.88rem;
@@ -1860,22 +1832,370 @@ code,
   opacity: 0.6;
 }
 
-.sell-panel-quote {
-  margin: 14px 0 0;
-  font-size: 1.15rem;
-  font-weight: 600;
+.note-pending {
+  color: var(--text);
 }
 
-.sell-panel-text {
-  margin: 6px 0 0;
-  font-size: 0.92rem;
+/* ---------- The app: /app ---------- */
+.app-main {
+  min-height: calc(100vh - 72px);
+  padding: 32px 16px 64px;
+  background:
+    radial-gradient(60% 40% at 50% 0%, rgba(74, 222, 128, 0.07), transparent 70%),
+    var(--bg);
+}
+
+.app-shell {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.app-banner {
+  margin-bottom: 20px;
+}
+
+.app-nav {
+  display: none;
+  gap: 24px;
+  font-size: 0.95rem;
   color: var(--muted);
 }
 
-.sell-panel-actions {
-  margin-top: 14px;
+.app-nav a {
+  text-decoration: none;
 }
 
-.note-pending {
+.app-nav a:hover {
   color: var(--text);
+}
+
+.app-sample {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .app-nav {
+    display: flex;
+  }
+  .app-sample {
+    display: inline-flex;
+  }
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .app-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+
+.trade-card,
+.holding-card {
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+.trade-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.trade-tab {
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trade-tab:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.trade-tab-on {
+  background: var(--line-strong);
+  color: var(--text);
+}
+
+.trade-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.trade-box {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.trade-box-out {
+  background: transparent;
+}
+
+.trade-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.trade-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.trade-balance {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.trade-balance-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.trade-balance-button:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+
+.trade-input-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.trade-currency {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.trade-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 2.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  padding: 0;
+}
+
+.trade-input:focus {
+  outline: none;
+}
+
+.trade-input-row:focus-within {
+  box-shadow: 0 2px 0 var(--green);
+}
+
+.trade-unit {
+  margin-left: 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.trade-amount {
+  margin: 8px 0 12px;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.trade-box-out .trade-amount {
+  margin-bottom: 4px;
+}
+
+.trade-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trade-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trade-details {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: 0.9rem;
+}
+
+.trade-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.trade-details dt {
+  color: var(--muted);
+}
+
+.trade-details dd {
+  margin: 0;
+  text-align: right;
+  min-width: 0;
+}
+
+.trade-submit {
+  width: 100%;
+  justify-content: center;
+  padding: 16px;
+  font-size: 1.05rem;
+}
+
+.trade-muted {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.trade-empty {
+  padding: 28px 8px;
+  text-align: center;
+}
+
+.trade-empty-title {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.trade-empty-text {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.trade-status:empty {
+  display: none;
+}
+
+.trade-status {
+  margin-top: 12px;
+}
+
+.holding-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.holding-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.holding-worth {
+  color: var(--muted);
+}
+
+.holding-visual {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0 8px;
+}
+
+.holding-visual svg {
+  max-height: 220px;
+  width: auto;
+}
+
+.holding-grams {
+  margin: 0 0 4px;
+  font-size: 1.6rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.holding-card .trade-muted {
+  text-align: center;
+}
+
+.holding-connect {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.holding-goal {
+  margin-top: 18px;
+}
+
+.holding-goal-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.holding-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+
+.holding-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+
+.holding-link {
+  display: block;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--green);
+}
+
+.app-footnote {
+  margin: 24px auto 0;
+  max-width: 60ch;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
 }

@@ -18,7 +18,7 @@ export function Footer() {
           <Link href="/#which-gold">Which gold?</Link>
           <Link href="/#how">How it works</Link>
           <Link href="/#goals">Save for a goal</Link>
-          <Link href="/?demo=1">See an example</Link>
+          <Link href="/app?demo=1">See an example</Link>
           <Link href="/#faq">Questions</Link>
         </div>
         <div>

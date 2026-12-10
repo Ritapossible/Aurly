@@ -11,6 +11,10 @@ export const GRAMS_PER_TROY_OUNCE = 31.1034768;
 /** A paperclip weighs about a gram. The maths uses exactly one gram. */
 export const PAPERCLIP_GRAMS = 1;
 
+/** The smallest and largest buy the server prepares, in USD. */
+export const MIN_BUY_USD = 1;
+export const MAX_BUY_USD = 500;
+
 /** The amount one tap of "Fill it" spends, in USD. */
 export const STEP_USD = 10;
 

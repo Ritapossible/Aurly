@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
   GOAL_PRESETS,
@@ -205,14 +206,9 @@ function GoalPanel({ goal, usdPerGram }: { goal: Goal; usdPerGram: number }) {
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className="button button-white"
-              disabled={!shop.canBuy}
-              onClick={() => void shop.trade("buy")}
-            >
+            <Link className="button button-white" href="/app">
               Add ${stepUsd} now
-            </button>
+            </Link>
             <button type="button" className="button button-outline" onClick={() => shop.setGoal(null)}>
               Change goal
             </button>

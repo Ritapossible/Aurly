@@ -4,12 +4,12 @@ import Link from "next/link";
 import { formatPercent, formatUsd, paperclipShare } from "@/lib/pick/copy";
 import { DrawerFacts } from "./Drawer";
 import { Paperclip } from "./Paperclip";
-import { phaseLabel, useShop } from "./ShopContext";
+import { useShop } from "./ShopContext";
 
 /** "How it works": four large cards, each one thing the shop does, with its action. */
 export function Features() {
   const shop = useShop();
-  const { data, hasGold, busy, connected, stepUsd, phase } = shop;
+  const { data, hasGold, stepUsd } = shop;
   const winner = data?.pick.winner ?? null;
   if (!data) return null;
 
@@ -29,14 +29,9 @@ export function Features() {
               money.
             </p>
             <div className="card-actions">
-              <button
-                type="button"
-                className="button button-primary"
-                disabled={!shop.canBuy}
-                onClick={() => void shop.trade("buy")}
-              >
-                {phaseLabel(phase, "buy") ?? (hasGold ? `Add $${stepUsd}` : "Fill it")}
-              </button>
+              <Link className="button button-primary" href="/app">
+                {hasGold ? "Add to it" : "Launch app"}
+              </Link>
             </div>
           </div>
           <div className="card-visual card-visual-clip">
@@ -58,14 +53,9 @@ export function Features() {
               the price is poor, you&apos;re told plainly.
             </p>
             <div className="card-actions">
-              <button
-                type="button"
-                className="button button-black"
-                disabled={busy || (connected && !hasGold)}
-                onClick={() => (connected ? shop.openSell() : shop.connectWallet())}
-              >
-                {phaseLabel(phase, "sell") ?? (!connected ? "Connect wallet" : hasGold ? "Sell it" : "Nothing to sell yet")}
-              </button>
+              <Link className="button button-black" href="/app?tab=sell">
+                {hasGold ? "Sell it" : "Open the sell tab"}
+              </Link>
             </div>
           </div>
           {winner && (

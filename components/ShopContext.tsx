@@ -75,7 +75,12 @@ interface ShopState {
   /** One rule for every buy button on the page. */
   canBuy: boolean;
   collapseActive: boolean;
-  /** Buys `stepUsd` of the pick, or sells what the sell panel says. */
+  /** The amount the next buy spends, in USD (the app's amount picker; `stepUsd` elsewhere). */
+  buyUsd: number;
+  setBuyUsd(usd: number): void;
+  /** The connected wallet's USDC and SOL, once read. */
+  balances: { usdc: number; sol: number } | null;
+  /** Buys `buyUsd` of the pick, or sells what the sell panel says. */
   trade(direction: Direction): Promise<void>;
   /** Asks the chain again about a transaction whose outcome wasn't known. */
   recheck(): Promise<void>;
@@ -149,6 +154,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   const [demoWallet, setDemoWallet] = useState<string | null>(DEMO_WALLET);
   const [demoHoldings, setDemoHoldings] = useState<HoldingsResponse | null>(null);
   const [sell, setSellState] = useState<SellPanel | null>(null);
+  const [buyUsdChoice, setBuyUsd] = useState<number | null>(null);
   const quoteRequest = useRef(0);
 
   // Browser-only state, read after the first render so server and client markup match.
@@ -262,8 +268,9 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   const sellRows = useMemo(() => owned?.rows.filter((row) => BigInt(row.amount) > 0n) ?? [], [owned]);
 
   const stepUsd = data?.stepUsd ?? 10;
+  const buyUsd = buyUsdChoice ?? stepUsd;
   const busy = phase.kind === "preparing" || phase.kind === "signing" || phase.kind === "confirming";
-  const lowUsdc = !demo && holdings !== null && holdings.usdc < stepUsd;
+  const lowUsdc = !demo && holdings !== null && holdings.usdc < buyUsd;
   const canBuy = winner !== null && !busy && !(wallet.connected && lowUsdc);
 
   const connectWallet = useCallback(() => {
@@ -350,7 +357,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
       }
       let request: Record<string, unknown>;
       if (direction === "buy") {
-        request = { wallet: address, direction, usd: stepUsd };
+        request = { wallet: address, direction, usd: buyUsd };
       } else {
         const row = sell ? sellRows.find((r) => r.mint === sell.mint) : undefined;
         if (!sell || !row) {
@@ -387,7 +394,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
       }
       await finish(direction, signature, swap);
     },
-    [demo, connectWallet, wallet, address, setVisible, stepUsd, sell, sellRows, openSell, connection, finish],
+    [demo, connectWallet, wallet, address, setVisible, buyUsd, sell, sellRows, openSell, connection, finish],
   );
 
   const recheck = useCallback(async () => {
@@ -434,6 +441,9 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     phase,
     busy,
     stepUsd,
+    buyUsd,
+    setBuyUsd,
+    balances: !demo && holdings ? { usdc: holdings.usdc, sol: holdings.sol } : null,
     connected: wallet.connected,
     lowUsdc,
     lowSol: !demo && holdings !== null && holdings.sol < MIN_SOL_FOR_FEES,

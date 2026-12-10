@@ -27,7 +27,7 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 
 | | |
 | --- | --- |
-| **Website** | [aurly.vercel.app](https://aurly.vercel.app) · [Try without a wallet](https://aurly.vercel.app/?demo=1) |
+| **Website** | [aurly.vercel.app](https://aurly.vercel.app) · [Try without a wallet](https://aurly.vercel.app/app?demo=1) |
 | **Proof** | [aurly.vercel.app/proof](https://aurly.vercel.app/proof): every trade on Solana, and live refusals |
 | **For judges** | [JUDGE.md](JUDGE.md): three claims, each proved by a link, plus Aurly's limits |
 | **Roadmap** | [docs/ROADMAP.md](docs/ROADMAP.md) |
@@ -120,7 +120,7 @@ npm run build && npm start   # then open http://localhost:3000 and http://localh
 ```
 
 **No wallet?** Press **Try without a wallet** in the header (or open
-[aurly.vercel.app/?demo=1](https://aurly.vercel.app/?demo=1)). The sample wallet shows the filled
+[aurly.vercel.app/app?demo=1](https://aurly.vercel.app/app?demo=1)). The sample wallet shows the filled
 paperclip, a goal's paperclip chain and the **sell screen with a live Jupiter quote**, with nothing
 to connect or sign. Any wallet can be viewed the same way, read-only:
 `https://aurly.vercel.app/?wallet=<address>`.
@@ -280,6 +280,8 @@ npm run build && npm start  # production
 
 | Route | Purpose |
 | --- | --- |
+| `/` | The landing page: what Aurly is, which gold and why, goals. "Launch app" opens the app |
+| `/app` | The app: buy ($1–$500, with $10/$25/$50/$100 shortcuts) or sell (25%, 50%, all) with a live preview, and your gold beside it. `?demo=1` shows the sample wallet; `?tab=sell` opens on selling |
 | `GET /api/pick` | Current pick, full log, gram price, drawer facts. Readable from any site |
 | `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned, simulated transaction and figures |
 | `GET /api/quote/sell?mint=&amount=` | A live sell quote with no transaction (the sample wallet's sell screen) |

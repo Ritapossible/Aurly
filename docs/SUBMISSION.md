@@ -18,7 +18,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 4. In Vercel, set `NEXT_PUBLIC_DEMO_WALLET` to the wallet you bought with, and redeploy. "Try
    without a wallet" then shows your real gold, read-only, instead of the illustrated example.
    That wallet is already public through /proof.
-5. Check https://aurly.vercel.app/?demo=1 (the example saver) and press "Run these against the
+5. Check https://aurly.vercel.app/app?demo=1 (the example saver) and press "Run these against the
    live server" on /proof; both should work on the live site.
 6. Record the video (script below), upload it (YouTube unlisted or Loom), and add the link above
    and to the README.
