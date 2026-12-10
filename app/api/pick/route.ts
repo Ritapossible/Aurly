@@ -12,6 +12,8 @@ export async function GET() {
     return NextResponse.json<PickResponse>(body, {
       headers: {
         "Cache-Control": body.stale ? "no-store" : "public, max-age=15, stale-while-revalidate=45",
+        // Public data: any wallet or app may ask which Solana gold is real.
+        "Access-Control-Allow-Origin": "*",
       },
     });
   } catch (error) {

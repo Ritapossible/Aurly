@@ -16,6 +16,9 @@ Telegram or Discord show a preview card.
 
 ## For judges: check it in 5 minutes
 
+**Start with [JUDGE.md](JUDGE.md):** three claims, each proved by a link, plus what Aurly does
+not claim. Where it goes next: [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ```bash
 git clone https://github.com/Ritapossible/Aurly.git && cd Aurly
 npm install
@@ -201,6 +204,8 @@ tests/            vitest, including a real mainnet transaction fixture
 ```
 
 ## Docs
+- [For judges](JUDGE.md)
+- [Roadmap](docs/ROADMAP.md)
 - [Pitch](docs/PITCH.md)
 - [Plan](docs/PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)

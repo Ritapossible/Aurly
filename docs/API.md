@@ -8,7 +8,7 @@ All responses are JSON. Errors are always `{ "error": "<a sentence you can show 
 with an HTTP status from the table at the end.
 
 ## `GET /api/pick`
-The live pick, the full rejection log, and the first-screen sentence. Cached 15 s at the edge.
+The live pick, the full rejection log, and the first-screen sentence. Cached 15 s at the edge. Readable from any site (`Access-Control-Allow-Origin: *`): other wallets and apps may use it.
 
 ```ts
 interface PickResponse {

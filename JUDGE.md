@@ -1,0 +1,69 @@
+# For judges
+
+## Three checks, three minutes
+
+Each claim is checked by a link, not by reading on. The numbers are from the live check on
+10 Dec 2026; the links show today's.
+
+1. **About fifty Solana tokens are called gold. Aurly rejects all but one, and says why.**
+   [aurly.vercel.app/#which-gold](https://aurly.vercel.app/#which-gold) or the raw log at
+   [/api/pick](https://aurly.vercel.app/api/pick). On 10 Dec: 50 candidates, 39 not priced like
+   gold, 5 shares of a gold fund, 4 real gold too thin to sell back, 1 refused by choice (a yield
+   programme attached), 1 passed: Tether Gold. Every number comes from CoinGecko.
+2. **The server refuses what it must, live.** [/proof → Try to break it](https://aurly.vercel.app/proof):
+   one press sends three real requests to the live server: buy a look-alike gold token (409), sell
+   something that isn't gold (400), buy $5,000 (400). Every transaction it does build is test-run on
+   Solana first and refused unless it moves exactly what was quoted.
+3. **The pick isn't AI, and you can run it yourself.** `git clone https://github.com/Ritapossible/Aurly && cd Aurly && npm install && npm run verify`
+   prints the same log in a terminal with no wallet and no key.
+
+**The thread through all of it:** buying gold on Solana is easy; knowing which gold is hard.
+Aurly makes the knowing public, checkable and repeated before every purchase.
+
+## No wallet? Two clicks
+
+Press **Try without a wallet** in the header. You see a real wallet's gold read-only: the filled
+paperclip, a goal as a chain of paperclips, and a live sell quote from Jupiter. Nothing to install,
+nothing to sign. `/?wallet=<any Solana address>` shows any wallet the same way.
+
+## What the check is
+
+| Test | Source | A token fails if |
+| --- | --- | --- |
+| Priced like gold | CoinGecko `/rwas/markets?ids=gold`, `/onchain/.../tokens/multi` | its price is more than 2% from gold's |
+| Real issuer | CoinGecko `/rwas/gold/tickers` (Analyst plan) | no gold market behind it |
+| Structure | `data/gold-policy.json`, every entry sourced | it is a fund share, or carries a yield programme |
+| Depth | CoinGecko pool reserves, then a real $10 round trip through Jupiter | under $100,000 of liquidity, or $10 in or out costs over 1% |
+
+If more than one token passes, the most gold per dollar wins. Today only one passes, so the
+ranking is idle and the page says so.
+
+## What changed during the build (8–10 Dec)
+
+- **10 Dec:** every swap is simulated on mainnet before the wallet sees it; balance changes must
+  match the quote exactly. Rate limits key on the host's address, not one the caller can write.
+  Video and pitch lead with the check. `/api/pick` opened to other apps.
+- **9 Dec:** "Try without a wallet"; gold goals in grams with a weekly saving day; prices in 19
+  local currencies from CoinGecko `/exchange_rates`; progress cards; the refusal room on /proof;
+  "next in line" bars showing how far each rejected token is from passing.
+- **9 Dec:** the shop: pick engine, verify script, Jupiter swap, /proof, hardened backend, CI.
+- **8 Dec:** pitch, plan, research, decisions.
+
+101 tests. Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## What is not claimed
+
+- **No yield.** Gold sitting in your wallet earns nothing. Aurly refused the one candidate that
+  offers yield, on purpose.
+- **Tether Gold carries Tether's issuer risk.** Aurly checks that a token is real gold with real
+  markets; it can't audit a vault. The issuer is named on screen before you buy.
+- **You need USDC and a little SOL to start.** Getting them in naira or cedis is the hardest step
+  for the person Aurly is for, and Aurly doesn't solve it yet ([roadmap](docs/ROADMAP.md)).
+- **Aurly holds nothing.** No account, no custody, no keys: the gold goes from your wallet to your
+  wallet. That also means Aurly can't recover a lost wallet.
+- **No physical delivery.** You own a token backed by gold, not a bar in a drawer.
+
+## Where it goes next
+
+[docs/ROADMAP.md](docs/ROADMAP.md): the first step for people without USDC, saving circles in
+gold, the check as a public service for other wallets, and how Aurly pays for itself.

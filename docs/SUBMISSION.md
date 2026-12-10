@@ -71,7 +71,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > over gold's price, then simulates it on mainnet and refuses it unless the balance changes match
 > the quote exactly. Only then does the user's wallet sign it. Balances come from Solana RPC.
 
-**Links:** live site, proof page, GitHub, video (above).
+**Links:** live site, proof page, GitHub, judge guide (https://github.com/Ritapossible/Aurly/blob/main/JUDGE.md), roadmap (https://github.com/Ritapossible/Aurly/blob/main/docs/ROADMAP.md), video (above).
 
 ## Post on X
 
