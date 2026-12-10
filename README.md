@@ -80,7 +80,7 @@ sequenceDiagram
     U->>A: Buy $10 of gold
     A->>A: Run the check (pick under 2 minutes old)
     A->>J: Quote and build the swap, USDC to the pick
-    A->>A: Check the quote: right tokens, amount, 0.5% slippage, at most 1% over gold
+    A->>A: Check the quote: right tokens, amount, 0.5% slippage, worst fill at most 1% over gold
     A->>S: Simulate the unsigned transaction
     S-->>A: Balance changes
     A->>A: Exactly $10 out, at least the quoted gold in, nothing else touched
@@ -89,8 +89,11 @@ sequenceDiagram
     S-->>U: Confirmed: the paperclip fills
 ```
 
-Selling works the same way in reverse, and is never blocked on price: a poor price is stated, so
-you can always leave.
+Selling works the same way in reverse: choose a quarter, half or all of a holding, see a live
+price in your currency, then sign. It is never blocked on price: a poor price is stated, so you
+can always leave. After signing, the screen shows the result the chain reports: confirmed, failed,
+or still unknown with a link and a "Check again" button, and the ledger records the grams that
+actually arrived, not the quote.
 
 ### 3. Why come back
 
@@ -245,10 +248,12 @@ API, same response shape). `npm run verify` prints which one it used.
 | **Non-custodial** | The server only builds unsigned transactions; the user's wallet signs |
 | **The client chooses nothing that matters** | A buy always goes to the live pick's mint (naming any other is refused, 409); sells are limited to allocated gold in the policy file; token decimals come from the server |
 | **Jupiter is checked, not trusted** | The quote must match the requested mints and amount at 0.5% slippage; the transaction must be unsigned, paid for by the user's wallet and need no other signature (else 502) |
-| **Simulated before you see it** | It must take exactly the quoted USDC or gold, bring in at least the quoted minimum, touch no other token, spend at most 0.01 SOL and leave every token account's owner, delegate and close authority as they were |
-| **Cost guard** | A buy costing more than 1% over CoinGecko's gold price is refused; a poor sell price is never blocked but is stated |
+| **Simulated before you see it** | It must take exactly the quoted USDC or gold, bring in at least the quoted minimum, touch no other token, spend at most 0.01 SOL and leave every token account's owner, delegate and close authority as they were. Every token account of the wallet's that the transaction can write to is watched (lookup tables resolved), with no cap |
+| **Cost guard** | A buy is refused unless even its worst accepted fill (the quote's minimum after slippage) is within 1% of CoinGecko's gold price; a poor sell price is never blocked but is stated |
+| **Smart wallets** | Swaps need a regular wallet; a program-owned address gets a plain "not supported yet" instead of a failed transaction |
+| **Content-Security-Policy** | In production, scripts, styles and fonts load only from Aurly itself; no framing |
 | **Stale data** | If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes, marked as such). Trades need a pick under 2 minutes old |
-| **Rate limits** | Per client on `/api/swap` (20/min) and `/api/holdings` (60/min), keyed on the address the host sets (`x-real-ip`), never on one the caller can write |
+| **Rate limits** | Per client on `/api/swap` (20/min), `/api/quote/sell` (30/min), `/api/holdings` and `/api/fx` (60/min) and `/share/card` (30/min), keyed on the address the host sets (`x-real-ip`), never on one the caller can write. Shared across server instances when Upstash Redis is configured, else per instance |
 | **Proof can't overclaim** | `proof:add` records what the chain shows the signer's balances did, and refuses failed or non-USDC transactions |
 
 ## Setup
@@ -269,6 +274,7 @@ npm run build && npm start  # production
 | `SOLANA_RPC_URL` | Recommended | Server-side mainnet RPC for balances, simulation and /proof. The public endpoint rate-limits |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | Recommended | RPC the wallet uses to send and confirm |
 | `NEXT_PUBLIC_DEMO_WALLET` | Optional | A real wallet shown read-only by "Try without a wallet" |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Share rate limits across all server instances |
 
 ### Routes
 

@@ -7,7 +7,7 @@ Each claim is checked by a link, not by reading on. The numbers are from the liv
 
 1. **About fifty Solana tokens are called gold. Aurly rejects all but one, and says why.**
    [aurly.vercel.app/#which-gold](https://aurly.vercel.app/#which-gold) or the raw log at
-   [/api/pick](https://aurly.vercel.app/api/pick). On 10 Dec: 50 candidates, 39 not priced like
+   [/api/pick](https://aurly.vercel.app/api/pick). On 10 Dec, with the Analyst key: 50 candidates, 39 not priced like
    gold, 5 shares of a gold fund, 4 real gold too thin to sell back, 1 refused by choice (a yield
    programme attached), 1 passed: Tether Gold. Every number comes from CoinGecko.
 2. **The server refuses what it must, live.** [/proof → Try to break it](https://aurly.vercel.app/proof):

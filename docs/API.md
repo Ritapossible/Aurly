@@ -55,7 +55,8 @@ changes):
 { "wallet": "<base58 address>", "direction": "sell", "mint": "<mint>", "amount": "2661" }
 ```
 `amount` is a string of base units, e.g. the `amount` from `/api/holdings`. Decimals are read on
-the server; a `decimals` field is ignored.
+the server from the mint account (Jupiter's token list if RPC can't answer); a `decimals` field
+is ignored.
 
 Response:
 ```ts
@@ -66,21 +67,26 @@ interface SwapResponse {
   lastValidBlockHeight: number;  // for confirmation
   usdIn: number; usdOut: number; // dollars in (buy) or out (sell)
   tokensIn: string; tokensOut: string; // base units
+  unit: "troy_oz" | "gram";      // what one whole token is
   grams: number;                 // grams bought or sold
   cost: number;                  // all-in cost vs CoinGecko's gold price, fraction (0.0005 = 0.05%)
+  maxCost: number;               // the same at the worst fill the transaction accepts
   usdPerGram: number;
   warning: string | null;        // sell only: a sentence when it returns noticeably less than gold
 }
 ```
 
 Before returning, the server checks that:
-- the buy costs at most 1% over gold;
+- the wallet is a regular wallet (a smart wallet gets 400 "Smart wallets aren't supported yet");
+- the buy's worst accepted fill costs at most 1% over gold (409 "…could cost up to X more than
+  gold's price. Try a smaller amount.");
 - Jupiter's quote is exactly the requested trade with 0.5% slippage;
 - the transaction's fee payer is the user's wallet, it needs no other signature, and it isn't
   already signed;
 - a simulation of the transaction on mainnet moves exactly the quoted amount out of the wallet,
   brings in at least the quote's minimum, takes no other token and at most 0.01 SOL, and changes
-  no token account's owner, delegate or close authority (409 with the reason if the test run fails,
+  no token account's owner, delegate or close authority. Every token account of the wallet's that
+  the transaction can write to is checked, address lookup tables included (409 with the reason if the test run fails,
   502 if it moves anything else).
 
 Selling is never blocked on price, so the user can always leave; a poor price comes back as

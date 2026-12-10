@@ -83,6 +83,12 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
   Access-Control-Allow-Origin: * so other apps can read the check.
 - 2026-12-10: no fixed winner anywhere: FAQ and /proof name the live pick; tokens in CoinGecko's gold
   markets but not in the policy file are depth-tested and shown as "New gold" (stage "review"). 104 tests.
+- 2026-12-10: audit fixes: worst-fill cost guard (maxCost), post-sign status (confirmed / failed /
+  unknown with "Check again"), ledger from the confirmed transaction, sell panel (quarter/half/all,
+  token choice, live quote), one canBuy rule, names for new gold, health `pick.scope`, simulation
+  watches every writable wallet account (lookup tables, no cap, parallel), Upstash shared limits,
+  strict ticker parsing, production CSP (wallet styles vendored in app/wallet-adapter.css),
+  smart-wallet message, decimals from the mint account, 1.5 s bounded first render. 124 tests.
 - Next: Privy email sign-in once Rita sends the App ID (public; NEXT_PUBLIC_PRIVY_APP_ID). Vercel env
   vars, real $10 buys into /proof, video, X post, submit by 15 Dec 23:59 UTC.
 
