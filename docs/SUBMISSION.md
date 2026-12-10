@@ -11,7 +11,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 ## Before you submit
 1. On Vercel, set `COINGECKO_API_KEY`, `SOLANA_RPC_URL` and `NEXT_PUBLIC_SOLANA_RPC_URL`, then
    redeploy.
-2. Open https://aurly.vercel.app/api/health and check that it shows `"plan": "pro"` and
+2. Open https://aurly.vercel.app/api/health and check that it shows `"coingeckoPlan": "pro"` and
    `"rpc": "custom"`.
 3. Make two or three real $10 buys (and one sell) on the live site. For each, run
    `npm run proof:add -- <signature>`, commit and push. They will then appear on /proof.

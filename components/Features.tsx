@@ -61,12 +61,12 @@ export function Features() {
           {winner && (
             <div className="card-visual card-visual-figures">
               <p>
-                <span className="figure">{formatPercent(Math.max(0, winner.step.buyCost))}</span>
-                <span className="figure-label">to buy, over gold&apos;s price</span>
+                <span className="figure">{costFigure(winner.step.buyCost)}</span>
+                <span className="figure-label">to buy $10, over gold&apos;s price</span>
               </p>
               <p>
-                <span className="figure">{formatPercent(Math.max(0, winner.step.sellCost))}</span>
-                <span className="figure-label">to sell straight back</span>
+                <span className="figure">{costFigure(winner.step.sellCost)}</span>
+                <span className="figure-label">to sell $10 straight back, in today&apos;s check</span>
               </p>
             </div>
           )}
@@ -115,4 +115,8 @@ export function Features() {
       </div>
     </section>
   );
+}
+
+function costFigure(cost: number): string {
+  return cost > 0.0001 ? formatPercent(cost) : "Under 0.01%";
 }

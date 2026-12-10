@@ -73,7 +73,7 @@ export function Hero() {
           {data ? (
             <>
               <Link className="button button-primary button-large" href={demo ? "/app?demo=1" : "/app"}>
-                <span className="button-kicker">{hasGold ? "Add to it or sell" : "Buy from $1"}</span>
+                <span className="button-kicker">{hasGold ? "Add to it or sell" : "Start with $10"}</span>
                 <span className="button-main">Launch app</span>
               </Link>
               <a className="button button-dark button-large" href="#which-gold">
