@@ -49,7 +49,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > the gold from the first week and can sell it any day.
 >
 > Aurly never holds funds or keys: the server builds an unsigned Jupiter transaction, checks it,
-> and your own wallet signs it. You can sell back to USDC at any time.
+> test-runs it on Solana to confirm it moves exactly what was quoted, and your own wallet signs it. You can sell back to USDC at any time.
 >
 > The pick is deterministic, with no AI in it. `npm run verify` prints the same log in a terminal
 > with no wallet and no key, and /proof shows it live next to real mainnet trades.
@@ -68,7 +68,8 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 
 > Wallet Standard wallets (Phantom, Solflare, Backpack). Jupiter quotes and builds the swap;
 > the server checks that the transaction is unsigned, paid by the user and costs no more than 1%
-> over gold's price, and the user's wallet signs it on mainnet. Balances come from Solana RPC.
+> over gold's price, then simulates it on mainnet and refuses it unless the balance changes match
+> the quote exactly. Only then does the user's wallet sign it. Balances come from Solana RPC.
 
 **Links:** live site, proof page, GitHub, video (above).
 
@@ -90,20 +91,25 @@ the "Which gold?" sequence. Reply to your own post with the GitHub link.
 
 ## Demo video, about 3 minutes
 
+The video leads with the check, because the check is the product: CoinGecko data deciding, in the
+open, which gold is real. Goals come late, as the reason to come back. Say the candidate count the
+screen shows on the day (about fifty).
+
 Record at 1280×800 or larger, browser zoom 110%, wallet funded with about $25 of USDC and a little
 SOL. Do one rehearsal first so the "Which gold?" sequence plays in full on the real take (it
 plays in full once per browser; use a fresh profile or private window).
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00–0:15 | Home page, prices in naira, paperclip empty | "This is Aurly. A paperclip weighs about a gram. Aurly lets you save in real gold on Solana, ten dollars at a time, priced in your own money." |
-| 0:15–0:35 | Scroll slowly to "Which gold?" | "The hard part isn't the buying. Dozens of Solana tokens are called gold, and most of them aren't." |
-| 0:35–1:05 | Connect wallet, press **Fill it**; the sequence plays | "Before every purchase Aurly checks every one of them with CoinGecko data. Most aren't even priced like gold. This one is real but too thin to sell back. This one is a share of a fund. This one is real gold with a yield programme attached, and we chose not to buy that. One is left: Tether Gold." |
-| 1:05–1:30 | Wallet approval, confirmation, paperclip fills | "Aurly never holds my money. The server builds the swap through Jupiter, checks it costs no more than one percent over gold's price, and my wallet signs it. And the paperclip fills." |
-| 1:30–1:55 | "Save for a goal": pick the ring, show the chain, set Friday, Add to calendar | "Why come back? Because people save toward something. Ada in Lagos is saving for a ring: four grams, four paperclips. Every Friday her calendar reminds her, and she owns the gold from the first week. A jeweller's plan would hold her money for a year." |
-| 1:55–2:05 | Press **Sell**, sign | "And it's mine to sell back to USDC any day." |
-| 2:05–2:35 | /proof: the log, then **Run these against the live server** | "Everything is checkable. Here's every trade made through Aurly, on Solana. And here's the server refusing what it must: a look-alike gold token, selling something that isn't gold, a five-thousand-dollar buy." |
-| 2:35–2:55 | Terminal: `npm run verify` | "And the pick isn't AI. Same rules every time. Anyone can run this with no wallet and no key." |
-| 2:55–3:00 | Back to the home page | "Aurly. Real gold, one paperclip at a time." |
+| 0:00–0:12 | "Which gold?" section, the candidate list | "About fifty Solana tokens call themselves gold. Most of them aren't. Which one would you buy?" |
+| 0:12–0:45 | Connect wallet, press **Fill it**; the sequence plays | "Aurly answers that before every purchase, with CoinGecko data. Most aren't even priced like gold. This one is real but too thin to sell back. This one is a share of a fund. This one is gold with a yield programme attached, and we chose not to buy that. One is left: Tether Gold." |
+| 0:45–1:00 | "Next in line" bars | "And it's checked again before every purchase. If Tether Gold failed tomorrow, the next one would have to pass the same tests, and these bars show how far each is from passing." |
+| 1:00–1:20 | Wallet approval, confirmation, paperclip fills | "Aurly never holds my money. The server builds the swap through Jupiter, test-runs it on Solana to make sure it takes exactly ten dollars and gives back the gold it quoted, and only then does my wallet sign. A paperclip weighs about a gram, and mine just started filling." |
+| 1:20–1:50 | /proof: the trade log, then **Run these against the live server** | "Everything is checkable. Here's every trade made through Aurly, on Solana. And here's the live server refusing what it must: a look-alike gold token, selling something that isn't gold, a five-thousand-dollar buy." |
+| 1:50–2:05 | Terminal: `npm run verify` | "The pick isn't AI. Same rules every time, and anyone can run them with no wallet and no key." |
+| 2:05–2:30 | Home: "Save for a goal", pick the ring, the chain, prices in naira, Add to calendar | "Why come back? Because people save toward something. A ring is about four grams: four paperclips, priced in naira. Every Friday the calendar reminds you, and you own the gold from the first week, not after a jeweller's year-long plan." |
+| 2:30–2:40 | Press **Sell**, sign | "And it's yours to sell back to USDC any day." |
+| 2:40–2:52 | Home page, "How to get USDC" link | "Today you need USDC and a little SOL to start. Making that first step easier is next." |
+| 2:52–3:00 | Header: **Try without a wallet** | "Judges: press Try without a wallet to see all of it with no wallet at all. Aurly. Know which gold is real, then own it." |
 
 Keep the cursor still while talking, and cut any wait for the wallet popup in editing.
