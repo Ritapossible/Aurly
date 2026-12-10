@@ -1,10 +1,11 @@
 /**
- * Links to the weekly buy as a Solana Blink. Client-safe: no server imports.
+ * Links to the weekly buy. Client-safe: no server imports.
  *
- * `/buy` on the site is mapped to the Action by /actions.json, so a Blink-aware client (a wallet,
- * X with a Blink extension) unfurls it as a buy button; a plain browser is sent on to /app.
- * dial.to renders any Action as a page, so its link is one tap from a calendar or a chat.
+ * `/api/actions/buy` is a standard Solana Action endpoint, and /actions.json maps the site's `/buy`
+ * path to it. In a browser, `/buy` opens Aurly's own app with the amount set, and the user's wallet
+ * signs there. No link depends on a third-party Blink host.
  */
+import { MAX_BUY_USD, MIN_BUY_USD } from "./constants";
 
 /** The Action endpoint, optionally preset to an amount in USD. */
 export function actionUrl(siteUrl: string, usd?: number): string {
@@ -12,12 +13,15 @@ export function actionUrl(siteUrl: string, usd?: number): string {
   return usd === undefined ? base : `${base}?amount=${encodeURIComponent(String(usd))}`;
 }
 
-/** The shareable site link that Blink clients unfurl through /actions.json. */
-export function blinkShareUrl(siteUrl: string): string {
-  return `${siteUrl}/buy`;
+/** Aurly's own buy page, optionally with an amount in USD preselected. */
+export function buyPageUrl(siteUrl: string, usd?: number): string {
+  const base = `${siteUrl}/buy`;
+  return usd === undefined ? base : `${base}?amount=${encodeURIComponent(String(usd))}`;
 }
 
-/** A link anyone can open in a browser: dial.to shows the Action and the user's wallet signs. */
-export function dialToUrl(siteUrl: string, usd?: number): string {
-  return `https://dial.to/?${new URLSearchParams({ action: `solana-action:${actionUrl(siteUrl, usd)}` }).toString()}`;
+/** An `amount` query value as a buy in USD, or null unless it is a plain number in the allowed range. */
+export function parseBuyAmount(raw: string | null | undefined): number | null {
+  if (typeof raw !== "string" || !/^\d+(\.\d{1,2})?$/.test(raw)) return null;
+  const usd = Number(raw);
+  return usd >= MIN_BUY_USD && usd <= MAX_BUY_USD ? usd : null;
 }

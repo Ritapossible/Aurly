@@ -169,7 +169,7 @@ export async function limitAction(
   return actionError(429, "Too many requests. Try again in a moment.", retry ? { "Retry-After": retry } : {});
 }
 
-/** /actions.json: maps the site's /buy link to the Action, so Blink clients unfurl it. */
+/** /actions.json: maps the site's /buy path to the Action, per the Solana Actions spec. */
 export const ACTIONS_JSON = {
   rules: [
     { pathPattern: "/buy", apiPath: PATH },

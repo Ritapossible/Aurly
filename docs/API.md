@@ -139,7 +139,7 @@ that answered (`scope: "instance"`); on Vercel another instance can report a dif
   "policyVersion": 1, "pick": { "scope": "instance", "lastGoodAt": "…", "ageSeconds": 12, "lastFailureAt": null, "lastError": null } }
 ```
 
-## `GET`, `POST`, `OPTIONS /api/actions/buy` (Solana Action / Blink)
+## `GET`, `POST`, `OPTIONS /api/actions/buy` (Solana Action)
 Follows the [Solana Actions spec](https://solana.com/docs/advanced/actions). Every response,
 OPTIONS included, carries `Access-Control-Allow-Origin: *`, the Actions methods and headers,
 `X-Action-Version` and `X-Blockchain-Ids: solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (mainnet).
@@ -155,7 +155,8 @@ OPTIONS included, carries `Access-Control-Allow-Origin: *`, the Actions methods 
 - **Errors** → `{ "message": "<the same sentence /api/swap gives>" }` with the same status codes.
   Rate limits: GET 60 a minute, POST 20 a minute per client (the swap budget).
 
-`/actions.json` maps `/buy` to this route; `/buy` itself redirects a plain browser to `/app`.
+`/actions.json` maps `/buy` to this route; `/buy` itself redirects a browser to `/app`, passing a
+valid `?amount=` (1–500) through so it is preselected.
 Links are built in `lib/blink.ts`; the handlers are in `lib/actions.ts`.
 
 ## Status codes

@@ -11,7 +11,7 @@ import {
   postBuy,
 } from "@/lib/actions";
 import { MAX_BUY_USD, MIN_BUY_USD } from "@/lib/constants";
-import { actionUrl, blinkShareUrl, dialToUrl } from "@/lib/blink";
+import { actionUrl, buyPageUrl, parseBuyAmount } from "@/lib/blink";
 import type { PickSnapshot } from "@/lib/pick/live";
 import type { PickResult } from "@/lib/pick/types";
 import { deps, fairBuy, GRAM, pick, unsignedTx, wallet } from "./fixtures/swap-fakes";
@@ -176,11 +176,20 @@ describe("CORS, limits and discovery", () => {
     expect(ACTIONS_JSON.rules).toContainEqual({ pathPattern: "/buy", apiPath: "/api/actions/buy" });
   });
 
-  it("builds Blink links", () => {
+  it("builds buy links on Aurly's own site", () => {
     expect(actionUrl(ORIGIN, 10)).toBe(`${ORIGIN}/api/actions/buy?amount=10`);
-    expect(blinkShareUrl(ORIGIN)).toBe(`${ORIGIN}/buy`);
-    const dial = new URL(dialToUrl(ORIGIN, 10));
-    expect(dial.origin).toBe("https://dial.to");
-    expect(dial.searchParams.get("action")).toBe(`solana-action:${ORIGIN}/api/actions/buy?amount=10`);
+    expect(buyPageUrl(ORIGIN)).toBe(`${ORIGIN}/buy`);
+    expect(buyPageUrl(ORIGIN, 10)).toBe(`${ORIGIN}/buy?amount=10`);
+  });
+
+  it("reads a buy amount from a link only when it is a plain number in range", () => {
+    expect(parseBuyAmount("10")).toBe(10);
+    expect(parseBuyAmount("12.5")).toBe(12.5);
+    expect(parseBuyAmount("0")).toBeNull();
+    expect(parseBuyAmount("501")).toBeNull();
+    expect(parseBuyAmount("1e2")).toBeNull();
+    expect(parseBuyAmount("-5")).toBeNull();
+    expect(parseBuyAmount("abc")).toBeNull();
+    expect(parseBuyAmount(null)).toBeNull();
   });
 });

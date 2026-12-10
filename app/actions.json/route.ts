@@ -1,4 +1,4 @@
-/** /actions.json — tells Blink clients that the site's /buy link is the Aurly buy Action. */
+/** /actions.json — maps the site's /buy path to the Aurly buy Action (Solana Actions spec). */
 import { ACTIONS_CORS_HEADERS, ACTIONS_JSON, actionOptions } from "@/lib/actions";
 
 export const dynamic = "force-static";

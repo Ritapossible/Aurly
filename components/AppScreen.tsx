@@ -11,6 +11,7 @@ import { formatGrams } from "@/lib/goals";
 import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
 import { explorerAccount } from "@/lib/explorer";
 import { MAX_BUY_USD, MIN_BUY_USD } from "@/lib/constants";
+import { parseBuyAmount } from "@/lib/blink";
 import { Paperclip } from "./Paperclip";
 import { phaseLabel, TRADE_STATUS_ID, useShop } from "./ShopContext";
 import { PhaseNote, SellForm } from "./TradeParts";
@@ -122,6 +123,14 @@ function BuyForm() {
   const { data, buyUsd, setBuyUsd, balances, connected, demo, money, busy, phase, stepUsd } = shop;
   const [text, setText] = useState(String(buyUsd));
   const winner = data?.pick.winner ?? null;
+
+  // A link such as /buy?amount=10 (the calendar reminder's) arrives here with the amount preselected.
+  useEffect(() => {
+    const usd = parseBuyAmount(new URLSearchParams(window.location.search).get("amount"));
+    if (usd === null) return;
+    setText(String(usd));
+    setBuyUsd(usd);
+  }, [setBuyUsd]);
 
   if (!data || !winner) {
     return (

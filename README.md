@@ -125,14 +125,14 @@ paperclip, a goal's paperclip chain and the **sell screen with a live Jupiter qu
 to connect or sign. Any wallet can be viewed the same way, read-only:
 `https://aurly.vercel.app/?wallet=<address>`.
 
-**Buy from a link (Solana Blink).** The weekly buy is also a
-[Solana Action](https://solana.com/docs/advanced/actions): a link that is itself the purchase.
-Paste `https://aurly.vercel.app/api/actions/buy` into dial.to's Blink preview, or open
-[dial.to/?action=solana-action:https://aurly.vercel.app/api/actions/buy](https://dial.to/?action=solana-action%3Ahttps%3A%2F%2Faurly.vercel.app%2Fapi%2Factions%2Fbuy).
-It shows the live pick and gold's gram price with $5, $10, $25 and a custom amount; a press runs the
-same server path as the app (live pick, quote checks, mainnet simulation) and hands your wallet an
-unsigned transaction. `curl https://aurly.vercel.app/api/actions/buy` shows the raw card. The
-calendar reminder's link is this Blink, so the saving day is one tap.
+**The buy as a Solana Action.** `/api/actions/buy` is a standard
+[Solana Action](https://solana.com/docs/advanced/actions) endpoint, and `/actions.json` maps the
+site's `/buy` path to it. GET returns the card: the live pick and gold's gram price with $5, $10, $25
+and a custom amount. POST `{ account }` runs the same server path as the app (live pick, quote
+checks, mainnet simulation) and returns an unsigned transaction for the wallet to sign.
+`curl https://aurly.vercel.app/api/actions/buy` shows the raw card. In a browser,
+[aurly.vercel.app/buy?amount=10](https://aurly.vercel.app/buy?amount=10) opens `/app` with $10
+preselected; the weekly calendar reminder links there, so the saving day is one tap.
 
 **Try to break it.** Press **Run these against the live server** on
 [/proof](https://aurly.vercel.app/proof) to watch the server refuse a look-alike token, a non-gold
@@ -293,8 +293,8 @@ npm run build && npm start  # production
 | `/app` | The app: buy ($1–$500, with $10/$25/$50/$100 shortcuts) or sell (25%, 50%, all) with a live preview, and your gold beside it. `?demo=1` shows the sample wallet; `?tab=sell` opens on selling |
 | `GET /api/pick` | Current pick, full log, gram price, drawer facts. Readable from any site |
 | `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned, simulated transaction and figures |
-| `GET`, `POST /api/actions/buy` | The buy as a Solana Action (Blink). GET: the card with the live pick, $5/$10/$25 and a custom amount. POST `{ account }` with `?amount=`: the same unsigned, simulated transaction as `/api/swap` |
-| `/actions.json`, `/buy` | Maps the site's `/buy` link to the Action, so Blink clients unfurl it; a plain browser is sent to `/app` |
+| `GET`, `POST /api/actions/buy` | The buy as a standard Solana Action endpoint. GET: the card with the live pick, $5/$10/$25 and a custom amount. POST `{ account }` with `?amount=`: the same unsigned, simulated transaction as `/api/swap` |
+| `/actions.json`, `/buy` | Maps the site's `/buy` path to the Action; a browser opening `/buy?amount=N` is sent to `/app` with that amount preselected |
 | `GET /api/quote/sell?mint=&amount=` | A live sell quote with no transaction (the sample wallet's sell screen) |
 | `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
 | `GET /api/fx` | Units of each supported currency per US dollar, from CoinGecko |
@@ -321,8 +321,8 @@ lib/coingecko.ts  CoinGecko and GeckoTerminal client
 lib/jupiter.ts    quotes and swap transactions
 lib/swap.ts       swap preparation and safety checks
 lib/simulate.ts   mainnet simulation and balance-change check
-lib/actions.ts    the buy as a Solana Action (Blink), on the same swap path
-lib/blink.ts      Blink links (dial.to, /buy)
+lib/actions.ts    the buy as a Solana Action, on the same swap path
+lib/blink.ts      buy links (/buy?amount=, the Action URL)
 lib/solana.ts     balances
 lib/goals.ts      goals, milestones, calendar reminder, share cards
 lib/currency.ts   local currencies (with lib/fx.ts)

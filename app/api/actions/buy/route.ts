@@ -1,5 +1,5 @@
 /**
- * GET/POST /api/actions/buy — the weekly buy as a Solana Action (a Blink).
+ * GET/POST /api/actions/buy — the weekly buy as a standard Solana Action endpoint.
  * GET describes the buy from the live pick; POST returns the same unsigned, simulated transaction
  * as /api/swap. Logic lives in lib/actions.ts and lib/swap.ts; this handler only wires real sources.
  */

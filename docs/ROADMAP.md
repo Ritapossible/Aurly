@@ -15,8 +15,9 @@ Nothing here is built yet unless it is under "Shipped".
 - Saving: goals in grams (ring, chain, coin), a weekly saving day in the calendar, progress cards,
   prices in 19 local currencies.
 - Proof: every trade on /proof, live refusals, a read-only view of any wallet.
-- Reminders that act: the buy is a Solana Action (`/api/actions/buy`, a Blink), and the weekly
-  calendar reminder links to it, so the saving day is one tap, still signed by the user. Next: measure
+- Reminders that act: the weekly calendar reminder links to Aurly's own buy page with the amount
+  preselected (`/buy?amount=10`), so the saving day is one tap, still signed by the user. The same
+  buy is a standard Solana Action endpoint (`/api/actions/buy`). Next: measure
   the week-4 return rate on /proof.
 
 ## Next: the first gram without USDC (January 2027)

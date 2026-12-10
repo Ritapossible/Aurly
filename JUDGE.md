@@ -27,16 +27,19 @@ Press **Try without a wallet** in the header. You see a real wallet's gold read-
 paperclip, a goal as a chain of paperclips, and a live sell quote from Jupiter. Nothing to install,
 nothing to sign. `/?wallet=<any Solana address>` shows any wallet the same way.
 
-## The buy as a link (Solana Blink)
+## The buy as a Solana Action
 
-The weekly buy is a [Solana Action](https://solana.com/docs/advanced/actions), so a link can be the
-purchase. Open
-[dial.to's preview of it](https://dial.to/?action=solana-action%3Ahttps%3A%2F%2Faurly.vercel.app%2Fapi%2Factions%2Fbuy)
-(or paste `https://aurly.vercel.app/api/actions/buy` into dial.to). The card names today's pick and
-gold's gram price from CoinGecko, with $5, $10, $25 and a custom amount ($1 to $500). A press goes
-through the same server path as the app: live pick, quote checks, a mainnet simulation that must
-match the quote, then an unsigned transaction for your wallet to sign. A bad wallet or amount gets
-the same plain sentence the app shows. The saving-day calendar reminder links to this Blink.
+`/api/actions/buy` is a standard [Solana Action](https://solana.com/docs/advanced/actions)
+endpoint; `/actions.json` maps the site's `/buy` path to it. `curl https://aurly.vercel.app/api/actions/buy`
+shows the card: today's pick and gold's gram price from CoinGecko, with $5, $10, $25 and a custom
+amount ($1 to $500). A POST goes through the same server path as the app: live pick, quote checks, a
+mainnet simulation that must match the quote, then an unsigned transaction for the wallet to sign.
+A bad wallet or amount gets the same plain sentence the app shows.
+
+The buy to run is in the app, in your own wallet: open [aurly.vercel.app/app](https://aurly.vercel.app/app),
+connect, and buy. The saving-day calendar reminder links to
+[aurly.vercel.app/buy?amount=10](https://aurly.vercel.app/buy?amount=10), which opens the same app
+with $10 preselected.
 
 ## What the check is
 

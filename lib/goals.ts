@@ -3,7 +3,7 @@
  * functions, safe on client and server. The goal itself is kept in the browser (lib/client/goal.ts).
  */
 import { GRAMS_PER_TROY_OUNCE, PAPERCLIP_GRAMS } from "./constants";
-import { dialToUrl } from "./blink";
+import { buyPageUrl } from "./blink";
 
 export type GoalItem = "ring" | "chain" | "coin" | "custom";
 
@@ -130,9 +130,9 @@ function foldIcsLine(line: string): string {
 }
 
 /**
- * A weekly calendar reminder at 09:00 on the saving day, as an .ics file. Its link is the buy
- * itself, as a Blink (lib/blink.ts): one tap opens it and the user's own wallet signs. Nothing is
- * bought automatically.
+ * A weekly calendar reminder at 09:00 on the saving day, as an .ics file. Its link is Aurly's own
+ * buy page with the step amount preselected (lib/blink.ts): one tap opens it and the user's own
+ * wallet signs. Nothing is bought automatically.
  */
 export function weeklyReminderIcs(day: Weekday, goal: Goal, siteUrl: string, stepUsd: number, now = new Date()): string {
   const index = WEEKDAYS.indexOf(day);
@@ -144,7 +144,7 @@ export function weeklyReminderIcs(day: Weekday, goal: Goal, siteUrl: string, ste
   if (add === 0 && now.getTime() > start.getTime()) add = 7;
   start.setDate(start.getDate() + add);
   const end = new Date(start.getTime() + 15 * 60_000);
-  const blink = dialToUrl(siteUrl, stepUsd);
+  const buyLink = buyPageUrl(siteUrl, stepUsd);
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const lines = [
     "BEGIN:VCALENDAR",
@@ -158,8 +158,8 @@ export function weeklyReminderIcs(day: Weekday, goal: Goal, siteUrl: string, ste
     `DTEND:${icsDate(end)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${ICS_DAYS[index]}`,
     `SUMMARY:${icsText(`Add $${stepUsd} of gold to your paperclip`)}`,
-    `DESCRIPTION:${icsText(`Saving toward ${goal.label.toLowerCase()} (${formatGrams(goal.grams)}). Add $${stepUsd} in one tap: ${blink}`)}`,
-    `URL:${blink}`,
+    `DESCRIPTION:${icsText(`Saving toward ${goal.label.toLowerCase()} (${formatGrams(goal.grams)}). Add $${stepUsd} in one tap: ${buyLink}`)}`,
+    `URL:${buyLink}`,
     "BEGIN:VALARM",
     "TRIGGER:PT0M",
     "ACTION:DISPLAY",
