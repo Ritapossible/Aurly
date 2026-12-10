@@ -24,6 +24,8 @@ export interface SwapResponse {
   direction: "buy" | "sell";
   mint: string;
   symbol: string;
+  /** What one token is, so the client can turn the chain's balance change into grams. */
+  unit: "troy_oz" | "gram";
   /** Base64 unsigned versioned transaction. */
   transaction: string;
   lastValidBlockHeight: number;
@@ -34,6 +36,8 @@ export interface SwapResponse {
   grams: number;
   /** All-in cost against CoinGecko's gold price, as a fraction. */
   cost: number;
+  /** The same against the worst fill the chain will accept (the quote less slippage). */
+  maxCost: number;
   usdPerGram: number;
   /** A plain sentence when a sell would return noticeably less than gold's price; otherwise null. */
   warning: string | null;

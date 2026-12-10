@@ -58,7 +58,7 @@ export function collectCandidates(
     byMint.set(entry.mint, { mint: entry.mint, name: entry.name, symbol: entry.symbol });
   }
   for (const mint of tickerMints ?? []) {
-    if (!byMint.has(mint)) byMint.set(mint, { mint, name: mint, symbol: "?" });
+    if (!byMint.has(mint)) byMint.set(mint, { mint, name: "", symbol: "" });
   }
   return [...byMint.values()];
 }
@@ -90,6 +90,12 @@ export async function runPick(sources: PickSources, policy: GoldPolicy, now = ne
   let dust = 0;
 
   for (const candidate of candidates) {
+    if (!candidate.name) {
+      // Found only through CoinGecko's gold markets: name it from onchain data.
+      const row = onchain.get(candidate.mint);
+      candidate.name = row?.name?.trim() || "Unnamed token";
+      candidate.symbol = row?.symbol?.trim().toUpperCase() || "?";
+    }
     const entry = policyByMint.get(candidate.mint);
     const price = onchain.get(candidate.mint)?.priceUsd ?? null;
     if (entry) {

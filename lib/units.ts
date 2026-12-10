@@ -31,10 +31,6 @@ export function usdcBaseUnits(usd: number): bigint {
   return toBaseUnits(usd, USDC_DECIMALS);
 }
 
-export function tokensToGrams(tokens: number, unit: GoldUnit): number {
-  return tokens * gramsPerUnit(unit);
-}
-
 export function gramsToTokens(grams: number, unit: GoldUnit): number {
   return grams / gramsPerUnit(unit);
 }

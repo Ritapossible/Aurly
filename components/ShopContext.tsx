@@ -4,13 +4,22 @@
  * The shop's live state and actions, shared by every section of the page: the pick (refreshed
  * every minute), the wallet's holdings, the browser purchase record, and the buy / sell flow.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import type { ApiError, HoldingsResponse, PickResponse, SwapResponse } from "@/lib/api";
 import { costBasisFor, readLedger, recordBuy, recordSell, type Ledger } from "@/lib/client/ledger";
-import { confirm, explainError, signAndSend } from "@/lib/client/transactions";
+import {
+  actualTrade,
+  explainError,
+  settle,
+  signAndSend,
+  signatureOutcome,
+  TransactionFailedError,
+  TransactionUnknownError,
+} from "@/lib/client/transactions";
 import { readCurrency, readGoal, writeCurrency, writeGoal } from "@/lib/client/goal";
+import { SELL_FRACTIONS, sellAmount, type SellFraction } from "@/lib/client/sell";
 import { currencyForLocales, formatMoney, type FxResponse } from "@/lib/currency";
 import { DEMO_GOAL, DEMO_GRAMS, DEMO_WALLET, isWalletAddress } from "@/lib/demo";
 import { toBaseUnits, gramsToTokens } from "@/lib/units";
@@ -25,16 +34,28 @@ export type Phase =
   | { kind: "signing"; direction: Direction }
   | { kind: "confirming"; direction: Direction }
   | { kind: "done"; direction: Direction; signature: string; grams: number; usd: number; warning: string | null }
-  | { kind: "error"; message: string };
+  /** Sent, but the outcome couldn't be read yet. Never reported as failed: it may still land. */
+  | { kind: "unknown"; direction: Direction; signature: string; swap: SwapResponse; checking: boolean }
+  | { kind: "error"; message: string; signature?: string };
 
-export type SellPreviewState =
-  | { kind: "idle" }
+export type QuoteState =
   | { kind: "loading" }
   | { kind: "ready"; preview: SellPreview }
   | { kind: "error"; message: string };
 
+export type GoldRow = HoldingsResponse["gold"][number];
+
+export { SELL_FRACTIONS, type SellFraction };
+
+/** The sell screen: which gold, how much of it, and a live quote for exactly that. */
+export interface SellPanel {
+  mint: string;
+  fraction: SellFraction;
+  quote: QuoteState;
+}
+
 export interface Owned {
-  rows: HoldingsResponse["gold"];
+  rows: GoldRow[];
   grams: number;
   worth: number;
   paid: number | null;
@@ -51,8 +72,13 @@ interface ShopState {
   connected: boolean;
   lowUsdc: boolean;
   lowSol: boolean;
+  /** One rule for every buy button on the page. */
+  canBuy: boolean;
   collapseActive: boolean;
+  /** Buys `stepUsd` of the pick, or sells what the sell panel says. */
   trade(direction: Direction): Promise<void>;
+  /** Asks the chain again about a transaction whose outcome wasn't known. */
+  recheck(): Promise<void>;
   refreshPick(): Promise<void>;
   /** The saver's goal (Ada's in the example), or null. */
   goal: Goal | null;
@@ -67,9 +93,12 @@ interface ShopState {
   demo: boolean;
   /** The real wallet shown read-only in the sample, or null for the illustrated example. */
   demoWallet: string | null;
-  /** A live quote for selling the sample wallet's gold: the sell screen, without a transaction. */
-  sellPreview: SellPreviewState;
-  previewSell(): Promise<void>;
+  /** Gold that can be sold: the wallet's, or the sample's. */
+  sellRows: GoldRow[];
+  sell: SellPanel | null;
+  openSell(mint?: string): void;
+  setSell(change: { mint?: string; fraction?: SellFraction }): void;
+  closeSell(): void;
   startDemo(): void;
   endDemo(): void;
   connectWallet(): void;
@@ -78,6 +107,11 @@ interface ShopState {
 const MIN_SOL_FOR_FEES = 0.003;
 const REFRESH_MS = 60_000;
 const FX_REFRESH_MS = 10 * 60_000;
+/** The server's own limit on preparing a swap is 60 s; give up a little before. */
+const SWAP_TIMEOUT_MS = 55_000;
+const READ_TIMEOUT_MS = 20_000;
+/** Where trade progress, errors and the "Which gold?" sequence are shown. */
+export const TRADE_STATUS_ID = "trade-status";
 
 const ShopContext = createContext<ShopState | null>(null);
 
@@ -87,11 +121,15 @@ export function useShop(): ShopState {
   return value;
 }
 
-async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+async function getJson<T>(url: string, init?: RequestInit, timeoutMs = READ_TIMEOUT_MS): Promise<T> {
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   const body = (await response.json().catch(() => ({ error: `Request failed (${response.status})` }))) as T | ApiError;
   if (!response.ok) throw new Error((body as ApiError).error ?? `Request failed (${response.status})`);
   return body as T;
+}
+
+function showStatus() {
+  document.getElementById(TRADE_STATUS_ID)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 export function ShopProvider({ initial, children }: { initial: PickResponse | null; children: ReactNode }) {
@@ -109,8 +147,9 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   const [fx, setFx] = useState<FxResponse | null>(null);
   const [demo, setDemo] = useState(false);
   const [demoWallet, setDemoWallet] = useState<string | null>(DEMO_WALLET);
-  const [sellPreview, setSellPreview] = useState<SellPreviewState>({ kind: "idle" });
   const [demoHoldings, setDemoHoldings] = useState<HoldingsResponse | null>(null);
+  const [sell, setSellState] = useState<SellPanel | null>(null);
+  const quoteRequest = useRef(0);
 
   // Browser-only state, read after the first render so server and client markup match.
   useEffect(() => {
@@ -143,7 +182,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   }, []);
 
   useEffect(() => {
-    setSellPreview({ kind: "idle" });
+    setSellState(null);
     if (!demo || !demoWallet) return;
     getJson<HoldingsResponse>(`/api/holdings?wallet=${demoWallet}`)
       .then(setDemoHoldings)
@@ -178,23 +217,38 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
 
   useEffect(() => {
     setHoldings(null);
+    setSellState(null);
     setLedger(address ? readLedger(address) : null);
     void refreshHoldings();
   }, [address, refreshHoldings]);
 
   const winner = data?.pick.winner ?? null;
+  const usdPerGram = data?.pick.reference.usdPerGram ?? 0;
+
+  // The example saver's gold, as a holding row, so the sample uses the same sell screen.
+  const exampleRow = useMemo<GoldRow | null>(() => {
+    if (!winner) return null;
+    return {
+      mint: winner.mint,
+      symbol: winner.symbol,
+      name: winner.name,
+      amount: toBaseUnits(gramsToTokens(DEMO_GRAMS, winner.unit), winner.decimals).toString(),
+      decimals: winner.decimals,
+      grams: DEMO_GRAMS,
+      worthUsd: DEMO_GRAMS * usdPerGram,
+    };
+  }, [winner, usdPerGram]);
 
   // The paperclip counts only gold this shop buys: today's pick, plus anything bought here before.
   const owned = useMemo<Owned | null>(() => {
     if (demo) {
-      const usdPerGram = data?.pick.reference.usdPerGram ?? 0;
       if (demoHoldings) {
         const rows = demoHoldings.gold;
         const grams = rows.reduce((sum, row) => sum + row.grams, 0);
         return { rows, grams, worth: grams * usdPerGram, paid: null };
       }
       if (demoWallet) return null; // still reading the real wallet
-      return { rows: [], grams: DEMO_GRAMS, worth: DEMO_GRAMS * usdPerGram, paid: null };
+      return { rows: exampleRow ? [exampleRow] : [], grams: DEMO_GRAMS, worth: DEMO_GRAMS * usdPerGram, paid: null };
     }
     if (!holdings) return null;
     const mints = new Set<string>(ledger?.entries.map((e) => e.mint) ?? []);
@@ -203,15 +257,84 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     const grams = rows.reduce((sum, row) => sum + row.grams, 0);
     const worth = rows.reduce((sum, row) => sum + row.worthUsd, 0);
     return { rows, grams, worth, paid: ledger ? costBasisFor(ledger, grams) : null };
-  }, [holdings, ledger, winner, demo, demoWallet, demoHoldings, data]);
+  }, [holdings, ledger, winner, demo, demoWallet, demoHoldings, exampleRow, usdPerGram]);
+
+  const sellRows = useMemo(() => owned?.rows.filter((row) => BigInt(row.amount) > 0n) ?? [], [owned]);
 
   const stepUsd = data?.stepUsd ?? 10;
   const busy = phase.kind === "preparing" || phase.kind === "signing" || phase.kind === "confirming";
+  const lowUsdc = !demo && holdings !== null && holdings.usdc < stepUsd;
+  const canBuy = winner !== null && !busy && !(wallet.connected && lowUsdc);
 
   const connectWallet = useCallback(() => {
     setDemo(false);
+    setSellState(null);
     setVisible(true);
   }, [setVisible]);
+
+  /** Fetches a live quote for the panel's choice; a newer choice wins over a slower older answer. */
+  const loadQuote = useCallback(
+    async (mint: string, fraction: SellFraction) => {
+      const row = sellRows.find((r) => r.mint === mint);
+      const id = ++quoteRequest.current;
+      if (!row) {
+        setSellState({ mint, fraction, quote: { kind: "error", message: "There's no gold in this wallet to sell." } });
+        return;
+      }
+      const amount = sellAmount(row, fraction);
+      if (amount <= 0n) {
+        setSellState({ mint, fraction, quote: { kind: "error", message: "That's too little to sell." } });
+        return;
+      }
+      setSellState({ mint, fraction, quote: { kind: "loading" } });
+      try {
+        const preview = await getJson<SellPreview>(`/api/quote/sell?mint=${mint}&amount=${amount}`);
+        if (id === quoteRequest.current) setSellState({ mint, fraction, quote: { kind: "ready", preview } });
+      } catch (error) {
+        if (id === quoteRequest.current) setSellState({ mint, fraction, quote: { kind: "error", message: explainError(error) } });
+      }
+    },
+    [sellRows],
+  );
+
+  const openSell = useCallback(
+    (mint?: string) => {
+      const row = sellRows.find((r) => r.mint === mint) ?? sellRows.find((r) => r.mint === winner?.mint) ?? sellRows[0];
+      if (!row) return;
+      void loadQuote(row.mint, 1);
+      showStatus();
+    },
+    [sellRows, winner, loadQuote],
+  );
+
+  const setSell = useCallback(
+    (change: { mint?: string; fraction?: SellFraction }) => {
+      if (!sell) return;
+      void loadQuote(change.mint ?? sell.mint, change.fraction ?? sell.fraction);
+    },
+    [sell, loadQuote],
+  );
+
+  const closeSell = useCallback(() => {
+    quoteRequest.current++;
+    setSellState(null);
+  }, []);
+
+  /** Records a confirmed trade from what the chain says happened, falling back to the quote. */
+  const finish = useCallback(
+    async (direction: Direction, signature: string, swap: SwapResponse) => {
+      if (!address) return;
+      const actual = await actualTrade(connection, signature, { mint: swap.mint, symbol: swap.symbol, unit: swap.unit });
+      const grams = actual?.grams ?? swap.grams;
+      const usd = actual?.usd ?? (direction === "buy" ? swap.usdIn : swap.usdOut);
+      const entry = { signature, mint: swap.mint, grams, usd, at: new Date().toISOString() };
+      setLedger(direction === "buy" ? recordBuy(address, entry) : recordSell(address, entry));
+      setPhase({ kind: "done", direction, signature, grams, usd, warning: swap.warning });
+      if (direction === "sell") setSellState(null);
+      await refreshHoldings();
+    },
+    [address, connection, refreshHoldings],
+  );
 
   const trade = useCallback(
     async (direction: Direction) => {
@@ -219,53 +342,63 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
         connectWallet();
         return;
       }
+      showStatus();
       if (direction === "buy") setCollapseActive(true);
       if (!wallet.connected || !address) {
         setVisible(true);
         return;
       }
-      setPhase({ kind: "preparing", direction });
-      try {
-        let request: Record<string, unknown>;
-        if (direction === "buy") {
-          request = { wallet: address, direction, usd: stepUsd };
-        } else {
-          const row = owned?.rows.find((g) => g.mint === winner?.mint) ?? owned?.rows[0];
-          if (!row) throw new Error("There's no gold in this wallet to sell.");
-          request = { wallet: address, direction, mint: row.mint, amount: row.amount };
+      let request: Record<string, unknown>;
+      if (direction === "buy") {
+        request = { wallet: address, direction, usd: stepUsd };
+      } else {
+        const row = sell ? sellRows.find((r) => r.mint === sell.mint) : undefined;
+        if (!sell || !row) {
+          openSell();
+          return;
         }
-        const swap = await getJson<SwapResponse>("/api/swap", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(request),
-        });
+        request = { wallet: address, direction, mint: row.mint, amount: sellAmount(row, sell.fraction).toString() };
+      }
+
+      setPhase({ kind: "preparing", direction });
+      let swap: SwapResponse | null = null;
+      let signature: string;
+      try {
+        swap = await getJson<SwapResponse>(
+          "/api/swap",
+          { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) },
+          SWAP_TIMEOUT_MS,
+        );
         setPhase({ kind: "signing", direction });
         const sent = await signAndSend(wallet, connection, swap.transaction);
+        signature = sent.signature;
         setPhase({ kind: "confirming", direction });
-        await confirm(connection, sent, swap.lastValidBlockHeight);
-        const entry = {
-          signature: sent.signature,
-          mint: swap.mint,
-          grams: swap.grams,
-          usd: direction === "buy" ? swap.usdIn : swap.usdOut,
-          at: new Date().toISOString(),
-        };
-        setLedger(direction === "buy" ? recordBuy(address, entry) : recordSell(address, entry));
-        setPhase({
-          kind: "done",
-          direction,
-          signature: sent.signature,
-          grams: swap.grams,
-          usd: entry.usd,
-          warning: swap.warning,
-        });
-        await refreshHoldings();
+        await settle(connection, sent, swap.lastValidBlockHeight);
       } catch (error) {
-        setPhase({ kind: "error", message: explainError(error) });
+        // Errors after sending carry the signature and never say "nothing was sent".
+        if (error instanceof TransactionUnknownError && swap) {
+          setPhase({ kind: "unknown", direction, signature: error.signature, swap, checking: false });
+        } else if (error instanceof TransactionFailedError) {
+          setPhase({ kind: "error", message: explainError(error), signature: error.signature });
+        } else {
+          setPhase({ kind: "error", message: explainError(error) });
+        }
+        return;
       }
+      await finish(direction, signature, swap);
     },
-    [demo, connectWallet, wallet, address, setVisible, stepUsd, owned, winner, connection, refreshHoldings],
+    [demo, connectWallet, wallet, address, setVisible, stepUsd, sell, sellRows, openSell, connection, finish],
   );
+
+  const recheck = useCallback(async () => {
+    if (phase.kind !== "unknown") return;
+    const { direction, signature, swap } = phase;
+    setPhase({ ...phase, checking: true });
+    const outcome = await signatureOutcome(connection, signature);
+    if (outcome === "confirmed") await finish(direction, signature, swap);
+    else if (outcome === "failed") setPhase({ kind: "error", message: new TransactionFailedError(signature).message, signature });
+    else setPhase({ ...phase, checking: false });
+  }, [phase, connection, finish]);
 
   const setGoal = useCallback((next: Goal | null) => {
     writeGoal(next);
@@ -288,24 +421,10 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     setDemo(true);
     document.getElementById("top")?.scrollIntoView({ behavior: "smooth" });
   }, []);
-  const endDemo = useCallback(() => setDemo(false), []);
-
-  const previewSell = useCallback(async () => {
-    if (!winner) return;
-    // The real wallet's own balance when there is one; otherwise the example's grams in base units.
-    const row = demoHoldings?.gold.find((g) => g.mint === winner.mint) ?? demoHoldings?.gold[0];
-    const mint = row?.mint ?? winner.mint;
-    const amount = row
-      ? row.amount
-      : toBaseUnits(gramsToTokens(DEMO_GRAMS, winner.unit), winner.decimals).toString();
-    setSellPreview({ kind: "loading" });
-    try {
-      const preview = await getJson<SellPreview>(`/api/quote/sell?mint=${mint}&amount=${amount}`);
-      setSellPreview({ kind: "ready", preview });
-    } catch (error) {
-      setSellPreview({ kind: "error", message: explainError(error) });
-    }
-  }, [winner, demoHoldings]);
+  const endDemo = useCallback(() => {
+    setDemo(false);
+    setSellState(null);
+  }, []);
 
   const value: ShopState = {
     data,
@@ -316,10 +435,12 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     busy,
     stepUsd,
     connected: wallet.connected,
-    lowUsdc: !demo && holdings !== null && holdings.usdc < stepUsd,
+    lowUsdc,
     lowSol: !demo && holdings !== null && holdings.sol < MIN_SOL_FOR_FEES,
+    canBuy,
     collapseActive,
     trade,
+    recheck,
     refreshPick,
     goal: demo ? (demoWallet ? (owned ? sampleGoalFor(owned.grams) : null) : DEMO_GOAL) : goal,
     setGoal,
@@ -329,8 +450,11 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     money,
     demo,
     demoWallet: demo ? demoWallet : null,
-    sellPreview,
-    previewSell,
+    sellRows,
+    sell,
+    openSell,
+    setSell,
+    closeSell,
     startDemo,
     endDemo,
     connectWallet,
@@ -340,7 +464,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
 }
 
 export function phaseLabel(phase: Phase, direction: Direction): string | null {
-  if (!("direction" in phase) || phase.direction !== direction || phase.kind === "done") return null;
+  if (!("direction" in phase) || phase.direction !== direction || phase.kind === "done" || phase.kind === "unknown") return null;
   if (phase.kind === "preparing") return "Checking the price…";
   if (phase.kind === "signing") return "Confirm in your wallet…";
   return "Settling on Solana…";

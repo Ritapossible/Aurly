@@ -45,6 +45,8 @@ interface Fixture {
   /** Fraction lost when selling straight back. */
   sellLoss?: Record<string, number>;
   tickerMints?: Set<string> | null;
+  /** Onchain name and symbol, per mint. Missing → the mint is used for both. */
+  names?: Record<string, { name: string; symbol: string }>;
 }
 
 class NotTradableError extends Error {
@@ -62,7 +64,10 @@ function sources(f: Fixture): PickSources {
       const map = new Map<string, OnchainRow>();
       for (const mint of mints) {
         const price = f.prices?.[mint];
-        if (price !== undefined) map.set(mint, { address: mint, name: mint, symbol: mint, priceUsd: price, reserveUsd: null });
+        if (price !== undefined) {
+          const named = f.names?.[mint] ?? { name: mint, symbol: mint };
+          map.set(mint, { address: mint, ...named, priceUsd: price, reserveUsd: null });
+        }
       }
       return map;
     },
@@ -277,6 +282,23 @@ describe("runPick", () => {
     expect(row(MINTS.lookAlike)?.reason).toContain("New gold");
     expect(row(MINTS.thin)?.stage).toBe("depth");
     expect(result.winner?.mint).toBe(MINTS.plain);
+  });
+
+  it("names new gold found only in the gold markets from onchain data, never by its address", async () => {
+    const policy = policyWith([{ mint: MINTS.plain }]);
+    const result = await runPick(
+      sources({
+        tickerMints: new Set([MINTS.plain, MINTS.lookAlike, MINTS.thin]),
+        prices: { [MINTS.plain]: OZ, [MINTS.lookAlike]: OZ, [MINTS.thin]: OZ },
+        names: { [MINTS.lookAlike]: { name: "Fresh Gold", symbol: "fgld" }, [MINTS.thin]: { name: " ", symbol: "" } },
+        liquidity: { [MINTS.plain]: 500_000, [MINTS.lookAlike]: 900_000, [MINTS.thin]: 900_000 },
+        gramsPerTen: { [MINTS.plain]: fairGrams * 0.999 },
+      }),
+      policy,
+    );
+    const row = (mint: string) => result.rejected.find((r) => r.mint === mint);
+    expect(row(MINTS.lookAlike)).toMatchObject({ name: "Fresh Gold", symbol: "FGLD", stage: "review" });
+    expect(row(MINTS.thin)).toMatchObject({ name: "Unnamed token", symbol: "?" });
   });
 
   it("falls back to the policy file when the tickers cover no known gold", async () => {

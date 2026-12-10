@@ -32,11 +32,8 @@ export function Features() {
               <button
                 type="button"
                 className="button button-primary"
-                disabled={!winner || busy}
-                onClick={() => {
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                  void shop.trade("buy");
-                }}
+                disabled={!shop.canBuy}
+                onClick={() => void shop.trade("buy")}
               >
                 {phaseLabel(phase, "buy") ?? (hasGold ? `Add $${stepUsd}` : "Fill it")}
               </button>
@@ -57,15 +54,15 @@ export function Features() {
             <p className="eyebrow eyebrow-dark">Sell</p>
             <h3 className="card-title">Sell back any time</h3>
             <p className="card-text">
-              Straight back to USDC in one tap. Selling is never blocked, and if the price is poor, you&apos;re told
-              plainly.
+              Straight back to USDC: choose how much, see a live price, then sign. Selling is never blocked, and if
+              the price is poor, you&apos;re told plainly.
             </p>
             <div className="card-actions">
               <button
                 type="button"
                 className="button button-black"
                 disabled={busy || (connected && !hasGold)}
-                onClick={() => void shop.trade("sell")}
+                onClick={() => (connected ? shop.openSell() : shop.connectWallet())}
               >
                 {phaseLabel(phase, "sell") ?? (!connected ? "Connect wallet" : hasGold ? "Sell it" : "Nothing to sell yet")}
               </button>

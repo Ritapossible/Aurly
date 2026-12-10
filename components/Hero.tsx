@@ -6,11 +6,11 @@ import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
 import { explorerAccount, explorerTx } from "@/lib/explorer";
 import { Collapse } from "./Collapse";
 import { Paperclip } from "./Paperclip";
-import { phaseLabel, useShop, type Phase } from "./ShopContext";
+import { phaseLabel, SELL_FRACTIONS, TRADE_STATUS_ID, useShop, type Phase } from "./ShopContext";
 
 export function Hero() {
   const shop = useShop();
-  const { data, owned, hasGold, phase, busy, stepUsd, connected, lowUsdc, lowSol, loadError, demo, demoWallet, goal, money } =
+  const { data, owned, hasGold, phase, busy, stepUsd, connected, lowUsdc, lowSol, loadError, demo, demoWallet, goal, money, canBuy } =
     shop;
   const owner = demoWallet ? "This wallet" : DEMO_NAME;
   const winner = data?.pick.winner ?? null;
@@ -79,11 +79,11 @@ export function Hero() {
               <button
                 type="button"
                 className="button button-dark button-large"
-                disabled={!hasGold || shop.sellPreview.kind === "loading"}
-                onClick={() => void shop.previewSell()}
+                disabled={shop.sellRows.length === 0}
+                onClick={() => shop.openSell()}
               >
                 <span className="button-kicker">Live quote, nothing signed</span>
-                <span className="button-main">{shop.sellPreview.kind === "loading" ? "Getting a price…" : "Sell it"}</span>
+                <span className="button-main">Sell it</span>
               </button>
             </>
           ) : data ? (
@@ -91,7 +91,7 @@ export function Hero() {
               <button
                 type="button"
                 className="button button-primary button-large"
-                disabled={!winner || busy || (connected && lowUsdc)}
+                disabled={!canBuy}
                 onClick={() => void shop.trade("buy")}
               >
                 <span className="button-kicker">{hasGold ? "Add to it" : `Start with $${stepUsd}`}</span>
@@ -101,8 +101,8 @@ export function Hero() {
                 <button
                   type="button"
                   className="button button-dark button-large"
-                  disabled={busy}
-                  onClick={() => void shop.trade("sell")}
+                  disabled={busy || shop.sellRows.length === 0}
+                  onClick={() => shop.openSell()}
                 >
                   <span className="button-kicker">Back to USDC</span>
                   <span className="button-main">{phaseLabel(phase, "sell") ?? "Sell it"}</span>
@@ -153,17 +153,20 @@ export function Hero() {
           </dl>
         )}
 
-        {demo && <SellPreviewNote />}
-        <PhaseNote phase={phase} />
-        {connected && lowUsdc && phase.kind !== "done" && (
-          <p className="note">
-            You need ${stepUsd} of USDC on Solana in this wallet. <a href="#faq-usdc">How to get USDC</a>
-          </p>
-        )}
-        {connected && lowSol && <p className="note">You also need a little SOL in this wallet for network fees.</p>}
-        {data && loadError && <p className="note">{loadError}</p>}
+        {/* Every trade, from any button on the page, reports here; buttons scroll it into view. */}
+        <div id={TRADE_STATUS_ID} className="trade-status">
+          <SellPanelView />
+          <PhaseNote phase={phase} />
+          {connected && lowUsdc && phase.kind !== "done" && (
+            <p className="note">
+              You need ${stepUsd} of USDC on Solana in this wallet. <a href="#faq-usdc">How to get USDC</a>
+            </p>
+          )}
+          {connected && lowSol && <p className="note">You also need a little SOL in this wallet for network fees.</p>}
+          {data && loadError && <p className="note">{loadError}</p>}
 
-        {data && winner && <Collapse pick={data.pick} active={shop.collapseActive} />}
+          {data && winner && <Collapse pick={data.pick} active={shop.collapseActive} />}
+        </div>
       </div>
 
       <div className="hero-visual">
@@ -182,10 +185,32 @@ export function Hero() {
 }
 
 function PhaseNote({ phase }: { phase: Phase }) {
+  const { money, recheck } = useShop();
   if (phase.kind === "error") {
     return (
       <p className="note note-error" role="alert">
         {phase.message}
+        {phase.signature && (
+          <>
+            {" "}
+            <a href={explorerTx(phase.signature)} target="_blank" rel="noreferrer">
+              View transaction
+            </a>
+          </>
+        )}
+      </p>
+    );
+  }
+  if (phase.kind === "unknown") {
+    return (
+      <p className="note note-pending" role="status">
+        Sent, but Solana hasn&apos;t confirmed it yet. It may still go through, so check before trying again.{" "}
+        <a href={explorerTx(phase.signature)} target="_blank" rel="noreferrer">
+          View transaction
+        </a>{" "}
+        <button type="button" className="link-button" disabled={phase.checking} onClick={() => void recheck()}>
+          {phase.checking ? "Checking…" : "Check again"}
+        </button>
       </p>
     );
   }
@@ -193,7 +218,7 @@ function PhaseNote({ phase }: { phase: Phase }) {
   const verb = phase.direction === "buy" ? "Bought" : "Sold";
   return (
     <p className="note note-success" role="status">
-      {verb} {formatGrams(phase.grams)} of gold for ${phase.usd.toFixed(2)}.{" "}
+      {verb} {formatGrams(phase.grams)} of gold for {money(phase.usd)}.{" "}
       <a href={explorerTx(phase.signature)} target="_blank" rel="noreferrer">
         View transaction
       </a>
@@ -202,32 +227,92 @@ function PhaseNote({ phase }: { phase: Phase }) {
   );
 }
 
-/** The sell screen for the sample wallet: a live quote and what would happen, with no transaction. */
-function SellPreviewNote() {
-  const { sellPreview, money, connectWallet } = useShop();
-  if (sellPreview.kind === "idle" || sellPreview.kind === "loading") return null;
-  if (sellPreview.kind === "error") {
-    return (
-      <p className="note note-error" role="alert">
-        {sellPreview.message}
-      </p>
-    );
-  }
-  const p = sellPreview.preview;
-  const gap = p.cost > 0.00005 ? `${formatPercent(p.cost)} below gold's price` : "at gold's price";
+const FRACTION_LABEL: Record<(typeof SELL_FRACTIONS)[number], string> = { 0.25: "A quarter", 0.5: "Half", 1: "All" };
+
+/**
+ * The sell screen: choose which gold and how much, see a live quote for exactly that, then
+ * confirm. Nothing is sold by the first tap. In the sample, confirming asks for a wallet instead.
+ */
+function SellPanelView() {
+  const { sell, sellRows, setSell, closeSell, trade, demo, connectWallet, money, busy, phase } = useShop();
+  if (!sell) return null;
+  const row = sellRows.find((r) => r.mint === sell.mint);
+  const q = sell.quote;
+  const signing = phaseLabel(phase, "sell");
   return (
-    <div className="sell-preview" role="status">
-      <p className="sell-preview-title">
-        Selling {formatGrams(p.grams)} now returns {money(p.usdOut)}
-      </p>
-      <p className="sell-preview-text">
-        ${p.usdOut.toFixed(2)} in USDC, {gap}, from a live Jupiter quote. In your own wallet this is one transaction
-        you sign; Aurly never holds the gold or the money.
-      </p>
-      {p.warning && <p className="note-warning">{p.warning}</p>}
-      <button type="button" className="link-button" onClick={connectWallet}>
-        Connect a wallet to do it for real
-      </button>
+    <div className="sell-panel" role="region" aria-label="Sell gold">
+      <div className="sell-panel-head">
+        <p className="sell-panel-title">Sell back to USDC</p>
+        <button type="button" className="link-button" onClick={closeSell} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+      {sellRows.length > 1 && (
+        <div className="sell-choice" role="group" aria-label="Which gold">
+          {sellRows.map((r) => (
+            <button
+              key={r.mint}
+              type="button"
+              className={`chip${r.mint === sell.mint ? " chip-on" : ""}`}
+              aria-pressed={r.mint === sell.mint}
+              disabled={busy}
+              onClick={() => setSell({ mint: r.mint })}
+            >
+              {r.symbol} · {formatGrams(r.grams)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="sell-choice" role="group" aria-label="How much">
+        {SELL_FRACTIONS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            className={`chip${f === sell.fraction ? " chip-on" : ""}`}
+            aria-pressed={f === sell.fraction}
+            disabled={busy}
+            onClick={() => setSell({ fraction: f })}
+          >
+            {FRACTION_LABEL[f]}
+            {row ? ` · ${formatGrams(row.grams * f)}` : ""}
+          </button>
+        ))}
+      </div>
+      {q.kind === "loading" && <p className="sell-panel-text">Getting a live price…</p>}
+      {q.kind === "error" && (
+        <p className="note note-error" role="alert">
+          {q.message}
+        </p>
+      )}
+      {q.kind === "ready" && (
+        <>
+          <p className="sell-panel-quote" aria-live="polite">
+            {formatGrams(q.preview.grams)} returns about {money(q.preview.usdOut)}
+          </p>
+          <p className="sell-panel-text">
+            ${q.preview.usdOut.toFixed(2)} in USDC,{" "}
+            {q.preview.cost > 0.00005 ? `${formatPercent(q.preview.cost)} below gold's price` : "at gold's price"}, from a
+            live Jupiter quote. You sign one transaction; the gold leaves your wallet and USDC arrives in it.
+          </p>
+          {q.preview.warning && <p className="note-warning">{q.preview.warning}</p>}
+        </>
+      )}
+      <div className="sell-panel-actions">
+        {demo ? (
+          <button type="button" className="button button-white" onClick={connectWallet}>
+            Connect a wallet to do it for real
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="button button-white"
+            disabled={q.kind !== "ready" || busy}
+            onClick={() => void trade("sell")}
+          >
+            {signing ?? `Sell ${q.kind === "ready" ? formatGrams(q.preview.grams) : ""}`}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

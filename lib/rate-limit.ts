@@ -37,7 +37,6 @@ export function createRateLimiter(options: { limit: number; windowMs: number; ma
   };
 }
 
-/** The client's address as the host reports it. Falls back to one shared bucket. */
 /**
  * The caller's address for rate limiting. `x-real-ip` is set by the hosting platform (Vercel)
  * and can't be supplied by the caller. Without it, the last `x-forwarded-for` entry is the one

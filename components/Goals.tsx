@@ -208,7 +208,7 @@ function GoalPanel({ goal, usdPerGram }: { goal: Goal; usdPerGram: number }) {
             <button
               type="button"
               className="button button-white"
-              disabled={!shop.data?.pick.winner || shop.busy}
+              disabled={!shop.canBuy}
               onClick={() => void shop.trade("buy")}
             >
               Add ${stepUsd} now

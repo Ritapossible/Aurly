@@ -1,6 +1,8 @@
 /**
  * GET /api/health — configuration and pick-cache status, without calling any outside service.
  * Reports which data sources are in use, never keys or RPC URLs.
+ * The pick fields describe the server instance that answered: on Vercel each instance keeps its own
+ * cache, so another instance can show a different age. `pick.scope` says so in the response.
  */
 import { NextResponse } from "next/server";
 import { coinGeckoConfig } from "@/lib/env";
@@ -17,6 +19,8 @@ export interface HealthResponse {
   rpc: "custom" | "public";
   policyVersion: number;
   pick: {
+    /** Always "instance": these numbers come from the server instance that answered this request. */
+    scope: "instance";
     lastGoodAt: string | null;
     ageSeconds: number | null;
     lastFailureAt: string | null;
@@ -38,6 +42,7 @@ export function GET() {
     rpc: process.env.SOLANA_RPC_URL?.trim() ? "custom" : "public",
     policyVersion: goldPolicy.version,
     pick: {
+      scope: "instance",
       lastGoodAt: iso(status.lastGoodAt),
       ageSeconds: age === null ? null : Math.round(age / 1000),
       lastFailureAt: iso(status.lastFailureAt),

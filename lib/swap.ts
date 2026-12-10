@@ -63,6 +63,15 @@ export function checkQuote(quote: JupiterQuote, inputMint: string, outputMint: s
   if (quote.inAmount !== amount.toString()) throw new UnsafeSwapError(`Quote in amount ${quote.inAmount}, expected ${amount}`);
   if (!/^\d+$/.test(quote.outAmount) || BigInt(quote.outAmount) <= 0n) throw new UnsafeSwapError("Quote out amount is empty");
   if (!(quote.slippageBps <= SLIPPAGE_BPS)) throw new UnsafeSwapError(`Quote slippage ${quote.slippageBps} bps`);
+  // The minimum the chain will accept must be the quote less our slippage, never lower.
+  if (typeof quote.otherAmountThreshold !== "string" || !/^\d+$/.test(quote.otherAmountThreshold)) {
+    throw new UnsafeSwapError("Quote minimum is missing");
+  }
+  const out = BigInt(quote.outAmount);
+  const min = BigInt(quote.otherAmountThreshold);
+  if (min <= 0n || min > out || min < (out * BigInt(10_000 - SLIPPAGE_BPS)) / 10_000n) {
+    throw new UnsafeSwapError(`Quote minimum ${min} doesn't match ${out} less ${SLIPPAGE_BPS} bps`);
+  }
 }
 
 /**
@@ -116,10 +125,14 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
     checkQuote(quote, USDC_MINT, winner.mint, amount);
     const grams = fromBaseUnits(quote.outAmount, winner.decimals) * gramsPerUnit(winner.unit);
     const cost = usd / (grams * usdPerGram) - 1;
-    if (cost > POLICY.maxBuyCost) {
+    // Guard on the worst fill the chain will accept (the quote less slippage), so "at most 1% over
+    // gold" holds for what actually executes, not just for the quote.
+    const minGrams = fromBaseUnits(quote.otherAmountThreshold, winner.decimals) * gramsPerUnit(winner.unit);
+    const maxCost = usd / (minGrams * usdPerGram) - 1;
+    if (maxCost > POLICY.maxBuyCost) {
       throw new SwapRejected(
         409,
-        `Buying $${usd} right now would cost ${formatPercent(cost)} more than gold's price. Try a smaller amount.`,
+        `Buying $${usd} right now could cost up to ${formatPercent(maxCost)} more than gold's price. Try a smaller amount.`,
       );
     }
     const tx = await deps.build(quote, wallet.toBase58());
@@ -134,6 +147,7 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
       direction,
       mint: winner.mint,
       symbol: winner.symbol,
+      unit: winner.unit,
       transaction: tx.swapTransaction,
       lastValidBlockHeight: tx.lastValidBlockHeight,
       usdIn: usd,
@@ -142,6 +156,7 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
       tokensOut: quote.outAmount,
       grams,
       cost,
+      maxCost,
       usdPerGram,
       warning: null,
     };
@@ -165,6 +180,7 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
     direction,
     mint: entry.mint,
     symbol: entry.symbol,
+    unit: entry.unit,
     transaction: tx.swapTransaction,
     lastValidBlockHeight: tx.lastValidBlockHeight,
     usdIn: 0,
@@ -173,6 +189,7 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
     tokensOut: quote.outAmount,
     grams,
     cost,
+    maxCost: 1 - fromBaseUnits(quote.otherAmountThreshold, USDC_DECIMALS) / (grams * usdPerGram),
     usdPerGram,
     // Selling is never blocked (you can always leave), but a poor price is said plainly.
     warning:

@@ -125,11 +125,12 @@ query is the page that uses it as its link preview.
 
 ## `GET /api/health`
 Configuration and pick-cache status; calls no outside service. `200` when healthy, `503` when
-the pick has failed and nothing recent can be shown.
+the pick has failed and nothing recent can be shown. The `pick` numbers belong to the server instance
+that answered (`scope: "instance"`); on Vercel another instance can report a different age.
 
 ```json
 { "ok": true, "coingeckoPlan": "public", "onchainSource": "geckoterminal", "rpc": "public",
-  "policyVersion": 1, "pick": { "lastGoodAt": "…", "ageSeconds": 12, "lastFailureAt": null, "lastError": null } }
+  "policyVersion": 1, "pick": { "scope": "instance", "lastGoodAt": "…", "ageSeconds": 12, "lastFailureAt": null, "lastError": null } }
 ```
 
 ## Status codes

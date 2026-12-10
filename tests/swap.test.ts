@@ -36,7 +36,7 @@ function deps(overrides: Partial<SwapDeps> & { outFor?: (amount: bigint) => bigi
         outputMint,
         inAmount: amount.toString(),
         outAmount: outFor(amount).toString(),
-        otherAmountThreshold: "0",
+        otherAmountThreshold: ((outFor(amount) * 9_950n) / 10_000n).toString(),
         slippageBps: 50,
         priceImpactPct: "0",
         routePlan: [],
@@ -75,6 +75,38 @@ describe("prepareSwap: buy", () => {
     await expect(
       prepareSwap({ wallet: wallet.toBase58(), direction: "buy", usd: 10 }, deps({ outFor: pricey })),
     ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("refuses when the quote is fine but its worst accepted fill costs more than 1%", async () => {
+    // 0.7% over gold as quoted; with 0.5% slippage the worst fill is about 1.2% over.
+    const close = (a: bigint) => (fairBuy(a) * 993n) / 1000n;
+    await expect(
+      prepareSwap({ wallet: wallet.toBase58(), direction: "buy", usd: 10 }, deps({ outFor: close })),
+    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("up to") });
+  });
+
+  it("reports the worst-case cost alongside the quoted one", async () => {
+    const swap = await prepareSwap({ wallet: wallet.toBase58(), direction: "buy", usd: 10 }, deps({ outFor: fairBuy }));
+    expect(swap.maxCost).toBeGreaterThan(swap.cost);
+    expect(swap.maxCost).toBeLessThan(0.01);
+  });
+
+  it("refuses a quote whose minimum is looser than our slippage", async () => {
+    const loose = deps({
+      outFor: fairBuy,
+      quote: async (inputMint, outputMint, amount) =>
+        ({
+          inputMint,
+          outputMint,
+          inAmount: amount.toString(),
+          outAmount: fairBuy(amount).toString(),
+          otherAmountThreshold: ((fairBuy(amount) * 9_000n) / 10_000n).toString(),
+          slippageBps: 50,
+          priceImpactPct: "0",
+          routePlan: [],
+        }) as JupiterQuote,
+    });
+    await expect(prepareSwap({ wallet: wallet.toBase58(), direction: "buy", usd: 10 }, loose)).rejects.toBeInstanceOf(UnsafeSwapError);
   });
 
   it.each([0, 0.5, 501, "ten", null, Infinity])("refuses a buy of %s", async (usd) => {
@@ -155,6 +187,7 @@ describe("checkQuote", () => {
     outputMint: XAUT0,
     inAmount: "10000000",
     outAmount: "2661",
+    otherAmountThreshold: "2647",
     slippageBps: 50,
   } as JupiterQuote;
 
@@ -218,7 +251,7 @@ describe("simulation before the wallet sees it", () => {
       { wallet: wallet.toBase58(), direction: "buy", usd: 10 },
       deps({ outFor: fairBuy, simulate: async (_b, _w, expect, direction) => void seen.push({ ...expect, direction }) }),
     );
-    expect(seen).toEqual([{ inMint: USDC_MINT, inAmount: 10_000_000n, outMint: XAUT0, minOut: 0n, direction: "buy" }]);
+    expect(seen).toEqual([{ inMint: USDC_MINT, inAmount: 10_000_000n, outMint: XAUT0, minOut: (fairBuy(10_000_000n) * 9_950n) / 10_000n, direction: "buy" }]);
   });
 
   it("returns nothing when the simulation refuses the transaction", async () => {

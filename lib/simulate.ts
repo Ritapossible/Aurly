@@ -198,8 +198,10 @@ export async function simulateAndCheck(
       accounts: { encoding: "base64", addresses: batch },
     });
     const value = result.value;
-    if (value.err) console.warn("simulation failed", JSON.stringify(value.err), (value.logs ?? []).slice(-3));
-    if (value.err) throw explainSimulationError(value.logs ?? null, direction, value.err);
+    if (value.err) {
+      console.warn("simulation failed", JSON.stringify(value.err), (value.logs ?? []).slice(-3));
+      throw explainSimulationError(value.logs ?? null, direction, value.err);
+    }
     if (!value.accounts || value.accounts.length !== batch.length) {
       throw new UnsafeSwapError("The simulation didn't return the wallet's accounts");
     }

@@ -6,6 +6,7 @@
  * list and the gold reference, and onchain token data comes from GeckoTerminal, CoinGecko's own
  * public onchain API, which returns the same JSON:API documents.
  */
+import { GOLD_RWA_ID } from "./constants";
 import { coinGeckoConfig } from "./env";
 import { fetchJson, isAccessDenied } from "./http";
 
@@ -91,8 +92,8 @@ export async function getCoinsList(): Promise<CoinListItem[]> {
 export async function getGoldReference(): Promise<GoldReference> {
   const rows = await fetchJson<
     Array<{ id: string; tokenized_market_data?: { current_price?: number; last_updated?: string } }>
-  >(cgUrl("/rwas/markets?vs_currency=usd&ids=gold"), { headers: cgHeaders() });
-  const gold = rows.find((row) => row.id === "gold");
+  >(cgUrl(`/rwas/markets?vs_currency=usd&ids=${GOLD_RWA_ID}`), { headers: cgHeaders() });
+  const gold = rows.find((row) => row.id === GOLD_RWA_ID);
   const price = toNumber(gold?.tokenized_market_data?.current_price);
   if (price === null || price <= 0) throw new Error("CoinGecko returned no gold reference price");
   return { usdPerTroyOunce: price, lastUpdated: gold?.tokenized_market_data?.last_updated ?? null };
@@ -118,7 +119,7 @@ export async function getGoldTickerMints(): Promise<Set<string> | null> {
   const addresses = new Set<string>();
   try {
     for (let page = 1; page <= TICKER_PAGE_LIMIT; page++) {
-      const body = await fetchJson<{ tickers?: GoldTicker[] }>(cgUrl(`/rwas/gold/tickers?page=${page}`), {
+      const body = await fetchJson<{ tickers?: GoldTicker[] }>(cgUrl(`/rwas/${GOLD_RWA_ID}/tickers?page=${page}`), {
         headers: cgHeaders(),
       });
       const tickers = body.tickers ?? [];
