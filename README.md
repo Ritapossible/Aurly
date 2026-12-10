@@ -1,23 +1,111 @@
-# Aurly
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Aurly logo: a black A on a gold tile" width="120">
+</p>
 
-**Own a real paperclip of gold on Solana, ten dollars at a time.**
+<h1 align="center">Aurly</h1>
 
-A paperclip weighs about a gram. Aurly prices that gram live, lets you fill it with USDC $10 at
-a time, and lets you sell it back. Before every purchase it uses CoinGecko data to pick the one
-genuine gold token out of the dozens on Solana that use the name, and shows why the others were
-rejected.
+<p align="center">
+  <a href="https://github.com/Ritapossible/Aurly/actions/workflows/ci.yml"><img src="https://github.com/Ritapossible/Aurly/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-d9ab33" alt="MIT license"></a>
+  <a href="https://aurly.vercel.app"><img src="https://img.shields.io/badge/live-aurly.vercel.app-0b0b0b" alt="Live site"></a>
+  <img src="https://img.shields.io/badge/Solana-mainnet-9945FF?logo=solana&logoColor=white" alt="Solana mainnet">
+  <img src="https://img.shields.io/badge/data-CoinGecko%20API-8dc63f" alt="Data by CoinGecko API">
+</p>
+
+<p align="center"><b>Know which gold is real, then own it, ten dollars at a time.</b></p>
+
+About fifty Solana tokens are called gold. Most aren't priced like gold, some are shares of a
+fund, and some are real gold too thin to sell back. **Aurly checks every one with CoinGecko data
+before every purchase, shows why each was rejected, and lets you buy the survivor with USDC.** A
+paperclip weighs about a gram, so the paperclip on screen fills as you save, toward a goal you
+choose: a ring, a chain, a coin.
+
+Aurly holds nothing: the server builds an unsigned transaction, checks it, test-runs it on Solana,
+and your own wallet signs it.
 
 Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consumer Apps track).
 
-**Live:** https://aurly.vercel.app · **Proof:** https://aurly.vercel.app/proof
+| | |
+| --- | --- |
+| **Website** | [aurly.vercel.app](https://aurly.vercel.app) · [Try without a wallet](https://aurly.vercel.app/?demo=1) |
+| **Proof** | [aurly.vercel.app/proof](https://aurly.vercel.app/proof): every trade on Solana, and live refusals |
+| **For judges** | [JUDGE.md](JUDGE.md): three claims, each proved by a link, plus Aurly's limits |
+| **Roadmap** | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| **Public API** | [`/api/pick`](https://aurly.vercel.app/api/pick): the pick and every rejection, readable from any site |
+| **Licence** | [MIT](LICENSE) |
 
-It installs as an app from the browser menu ("Add to Home Screen"), and links shared on X,
-Telegram or Discord show a preview card.
+## Contents
+
+- [How it works](#how-it-works)
+- [For judges: check it in 5 minutes](#for-judges-check-it-in-5-minutes)
+- [What it does](#what-it-does)
+- [The pick](#the-pick)
+- [How CoinGecko API is used](#how-coingecko-api-is-used)
+- [How Solana is used](#how-solana-is-used)
+- [Safety](#safety)
+- [Setup](#setup)
+- [Project layout](#project-layout)
+- [Docs](#docs)
+
+## How it works
+
+### 1. The check: which gold is real?
+
+Runs before every purchase, with no AI in it: the same inputs always give the same pick.
+
+```mermaid
+flowchart LR
+    CG[("CoinGecko API")] --> C["Candidates<br/>every Solana token called gold<br/>(about 50)"]
+    P[("Policy file<br/>sourced facts per issuer")] --> C
+    C --> T1{"Priced like gold?<br/>within 2%"}
+    T1 -- no --> R1["Rejected: not priced like gold"]
+    T1 -- yes --> T2{"Real issuer?<br/>CoinGecko gold markets"}
+    T2 -- no --> R2["Rejected: no issuer behind it"]
+    T2 -- yes --> T3{"Plain allocated gold?<br/>no fund share, no yield"}
+    T3 -- no --> R3["Rejected: fund share or programme"]
+    T3 -- yes --> T4{"Deep enough?<br/>$100K liquidity, $10 round trip within 1%"}
+    T4 -- no --> R4["Rejected: too thin to sell back"]
+    T4 -- yes --> W["Pick: most gold per dollar<br/>today: Tether Gold"]
+    J[("Jupiter")] -.-> T4
+```
+
+### 2. The trade: your wallet signs, Aurly holds nothing
+
+```mermaid
+sequenceDiagram
+    actor U as You
+    participant A as Aurly server
+    participant J as Jupiter
+    participant S as Solana
+    U->>A: Buy $10 of gold
+    A->>A: Run the check (pick under 2 minutes old)
+    A->>J: Quote and build the swap, USDC to the pick
+    A->>A: Check the quote: right tokens, amount, 0.5% slippage, at most 1% over gold
+    A->>S: Simulate the unsigned transaction
+    S-->>A: Balance changes
+    A->>A: Exactly $10 out, at least the quoted gold in, nothing else touched
+    A-->>U: Unsigned transaction and the figures
+    U->>S: Your wallet signs and sends
+    S-->>U: Confirmed: the paperclip fills
+```
+
+Selling works the same way in reverse, and is never blocked on price: a poor price is stated, so
+you can always leave.
+
+### 3. Why come back
+
+```mermaid
+flowchart LR
+    G["Pick a goal<br/>ring 4 g · chain 10 g · coin 31 g"] --> D["Weekly saving day<br/>in your own calendar"]
+    D --> B["Buy $10<br/>the check runs again"]
+    B --> F["Chain of paperclips fills<br/>priced in your currency"]
+    F --> M["Milestone card to share<br/>grams only, never the wallet"]
+    M --> D
+```
 
 ## For judges: check it in 5 minutes
 
-**Start with [JUDGE.md](JUDGE.md):** three claims, each proved by a link, plus Aurly's limits.
-Where it goes next: [docs/ROADMAP.md](docs/ROADMAP.md).
+**Start with [JUDGE.md](JUDGE.md).** Then:
 
 ```bash
 git clone https://github.com/Ritapossible/Aurly.git && cd Aurly
@@ -28,21 +116,22 @@ npm run probe         # which data sources this setup reaches (CoinGecko, GeckoT
 npm run build && npm start   # then open http://localhost:3000 and http://localhost:3000/proof
 ```
 
-No wallet? Press **Try without a wallet** in the header (or open
-**https://aurly.vercel.app/?demo=1**). The sample wallet shows the filled paperclip, a goal's
-paperclip chain and the **sell screen with a live Jupiter quote**, with nothing to connect or sign.
-Any real wallet can be viewed the same way, read-only: `https://aurly.vercel.app/?wallet=<address>`.
-Then press **Run these against the live server** on
-**https://aurly.vercel.app/proof** to watch the server refuse a look-alike token, a non-gold sell
-and an oversized buy.
+**No wallet?** Press **Try without a wallet** in the header (or open
+[aurly.vercel.app/?demo=1](https://aurly.vercel.app/?demo=1)). The sample wallet shows the filled
+paperclip, a goal's paperclip chain and the **sell screen with a live Jupiter quote**, with nothing
+to connect or sign. Any wallet can be viewed the same way, read-only:
+`https://aurly.vercel.app/?wallet=<address>`.
 
-`npm run verify` runs the same code as the website and prints every Solana token called gold,
-why each was rejected, and the one that survived. A run on 9 Dec 2026 (abridged):
+**Try to break it.** Press **Run these against the live server** on
+[/proof](https://aurly.vercel.app/proof) to watch the server refuse a look-alike token, a non-gold
+sell and an oversized buy.
+
+`npm run verify` runs the same code as the website. A run on 10 Dec 2026 (abridged):
 
 ```
-Gold reference: $3,756 per troy ounce, $121 per gram
-Candidates: 47 Solana tokens called gold or listed in the policy file
-  · 36 tokens called gold aren't priced like gold.
+Gold reference: $3,755 per troy ounce, $121 per gram
+Candidates: 50 Solana tokens called gold or listed in the policy file
+  · 39 tokens called gold aren't priced like gold.
   ✗ GOLD    ORO GOLD          One ounce of allocated gold, and the issuer also runs optional
                               staking and leasing for yield. We buy the ounce with nothing
                               attached. This was a choice, not a price.
@@ -50,37 +139,35 @@ Candidates: 47 Solana tokens called gold or listed in the policy file
   ✗ XAUm    Matrixdock Gold   Real gold, too thin to sell back.
   ✗ GLDx    Gold xStock       A share of a gold fund, not a gram of gold.
   …
-  ✓ XAUt0   Tether Gold       The only one left standing.
+  ✓ XAUt0   Tether Gold       $10 buys 0.0828 g; cost to buy 0.072%; liquidity $308,424
+
+Pick: Tether Gold (XAUt0)
+Ranking: idle. Only one token passed every check, so "most gold per dollar" decided nothing.
 ```
 
 Add `--json` for the full machine-readable result. Every number is fetched live; the only fixed
 input is the policy file's facts about each issuer, each with a source link.
 
 ## What it does
-1. **First screen:** *"Real gold, one paperclip at a time."*, the paperclip, **Fill it**, and a
-   live row: gold per gram, how much of a paperclip $10 fills, and how many tokens were checked.
-2. **Fill it:** about 8 seconds of "Which gold?": the dust count, then each real-looking token
-   by name with the reason it was rejected, then the survivor. The full version plays once per
-   browser; after that it says "Still Tether Gold." with the log one tap away. The sign button
-   never waits on it.
-3. **Buy:** the server builds an unsigned Jupiter transaction (USDC → the picked token) for your
-   wallet; your wallet signs it. Aurly never holds funds or keys.
-4. **Own it:** the paperclip fills to your grams, with what you paid (from this browser's record)
-   and what it's worth now. **Sell back** returns it to USDC the same way.
-5. **What you're actually buying:** issuer, mint with explorer link, gap to gold's price, and who
-   can freeze the token.
-6. **/proof:** the live log as a table, real mainnet transactions in plain sentences with their
-   onchain status, and "Try to break it": live requests the server must refuse.
-7. **Save for a goal:** pick a ring (about 4 g), a chain (about 10 g), a one-ounce coin, or any
-   weight. The goal shows as a chain of paperclips, one per gram, with what's left in today's
-   money and the weeks it takes at $10 a week. A **saving day** adds a weekly reminder to your own
-   calendar; nothing is bought without you. At a quarter, half, three quarters and the whole goal,
-   a **progress card** can be shared (grams only, never the wallet).
-8. **Your currency:** prices in naira, cedis, shillings, rupees and 15 more, from CoinGecko's
-   exchange rates, chosen from your browser's region. Buying stays in USDC.
+
+| # | Feature | What you see |
+| --- | --- | --- |
+| 1 | **First screen** | *"Real gold, one paperclip at a time."*, the paperclip, **Fill it**, and a live row: gold per gram, how much of a paperclip $10 fills, how many tokens were checked |
+| 2 | **"Which gold?"** | About 8 seconds: the count of tokens not priced like gold, then each real-looking token by name with its reason, then the survivor. Plays in full once per browser; the sign button never waits on it |
+| 3 | **Next in line** | Bars showing how far each rejected real-gold token is from passing |
+| 4 | **Buy** | An unsigned Jupiter transaction (USDC → the pick), checked and simulated; your wallet signs |
+| 5 | **Own it** | The paperclip fills to your grams, with what you paid and what it's worth now. **Sell back** returns it to USDC |
+| 6 | **What you're buying** | Issuer, mint with explorer link, gap to gold's price, and who can freeze the token |
+| 7 | **Save for a goal** | A ring (about 4 g), a chain (about 10 g), a one-ounce coin or any weight, shown as a chain of paperclips with what's left in today's money and the weeks it takes at $10 a week |
+| 8 | **Saving day** | A weekly reminder in your own calendar (`.ics`); nothing is bought without you |
+| 9 | **Progress cards** | At a quarter, half, three quarters and the whole goal: a card to share, grams only |
+| 10 | **Your currency** | Prices in naira, cedis, shillings, rupees and 15 more from CoinGecko's exchange rates, chosen from your browser's region. Buying stays in USDC |
+| 11 | **/proof** | The live log as a table, real mainnet trades in plain sentences with their status, and "Try to break it" |
+| 12 | **Install** | Add to Home Screen from the browser; shared links show a preview card on X, Telegram and Discord |
 
 ## The pick
-Deterministic, no LLM. Same inputs, same output. Code: `lib/pick/engine.ts`.
+
+Deterministic, no LLM. Code: `lib/pick/engine.ts`.
 
 | Stage | Rule | Rejection line |
 | --- | --- | --- |
@@ -91,17 +178,16 @@ Deterministic, no LLM. Same inputs, same output. Code: `lib/pick/engine.ts`.
 | Depth | Jupiter liquidity **≥ $100K**; $10 in and straight back out each within **1%** of gold's price | "Real gold, too thin to sell back." |
 | Choose | Most gold per dollar | — |
 
-**The ranking is idle today.** Only Tether Gold passes every check, so "most gold per dollar"
-decides nothing. The site and this README say so rather than claim the ranking made the pick.
-
-**ORO GOLD is excluded by policy, not by price.** It is real, verified gold whose issuer also
-runs optional yield programmes. Aurly buys the ounce with nothing attached; the log calls that a
-choice.
-
-**Mint and freeze authority never cause a rejection.** The real gold tokens keep both; the
-look-alikes checked have neither. The drawer states the fact plainly instead.
+- **The ranking is idle today.** Only Tether Gold passes every check, so "most gold per dollar"
+  decides nothing. The site and this README say so rather than claim the ranking made the pick.
+- **ORO GOLD is excluded by policy, not by price.** It is real, verified gold whose issuer also
+  runs optional yield programmes. Aurly buys the ounce with nothing attached; the log calls that a
+  choice.
+- **Mint and freeze authority never cause a rejection.** The real gold tokens keep both; the
+  look-alikes checked have neither. The drawer states the fact plainly instead.
 
 ## How CoinGecko API is used
+
 CoinGecko is the source of every price and every candidate.
 
 | Endpoint | Used for |
@@ -120,14 +206,29 @@ API, same response shape). `npm run verify` prints which one it used.
 "Data by CoinGecko API" appears wherever the data does.
 
 ## How Solana is used
+
 - **Wallets:** `@solana/wallet-adapter` with Wallet Standard (Phantom, Solflare, Backpack and
   others are detected automatically).
 - **Swaps:** Jupiter (`lite-api.jup.ag/swap/v1`) quotes and builds a versioned transaction for
-  the user's public key; the user's wallet signs and sends it to mainnet. The server re-checks
-  the quote against gold's price before building it and refuses (HTTP 409) if it costs too much.
+  the user's public key; the user's wallet signs and sends it to mainnet.
+- **Simulation:** every transaction is simulated on mainnet before it is returned, and its balance
+  changes are compared with the quote.
 - **Balances:** Solana RPC (`getParsedTokenAccountsByOwner`, both token programs) for gold held,
   USDC, and SOL for fees.
 - **Proof:** `/proof` reads the status of each recorded transaction from RPC.
+
+## Safety
+
+| Guard | What it means |
+| --- | --- |
+| **Non-custodial** | The server only builds unsigned transactions; the user's wallet signs |
+| **The client chooses nothing that matters** | A buy always goes to the live pick's mint (naming any other is refused, 409); sells are limited to allocated gold in the policy file; token decimals come from the server |
+| **Jupiter is checked, not trusted** | The quote must match the requested mints and amount at 0.5% slippage; the transaction must be unsigned, paid for by the user's wallet and need no other signature (else 502) |
+| **Simulated before you see it** | It must take exactly the quoted USDC or gold, bring in at least the quoted minimum, touch no other token, spend at most 0.01 SOL and leave every token account's owner, delegate and close authority as they were |
+| **Cost guard** | A buy costing more than 1% over CoinGecko's gold price is refused; a poor sell price is never blocked but is stated |
+| **Stale data** | If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes, marked as such). Trades need a pick under 2 minutes old |
+| **Rate limits** | Per client on `/api/swap` (20/min) and `/api/holdings` (60/min), keyed on the address the host sets (`x-real-ip`), never on one the caller can write |
+| **Proof can't overclaim** | `proof:add` records what the chain shows the signer's balances did, and refuses failed or non-USDC transactions |
 
 ## Setup
 
@@ -135,31 +236,34 @@ Requires Node 20.9+.
 
 ```bash
 cp .env.example .env.local
+npm install
+npm run dev                 # development
+npm run build && npm start  # production
 ```
 
 | Variable | Needed? | Purpose |
 | --- | --- | --- |
-| `COINGECKO_API_KEY` | Optional | Pro/Analyst key. Turns on the RWA tickers issuer check. |
+| `COINGECKO_API_KEY` | Optional | Pro/Analyst key. Turns on the RWA tickers issuer check |
 | `COINGECKO_API_PLAN` | Optional | Set to `demo` if the key is a Demo key |
-| `SOLANA_RPC_URL` | Recommended | Server-side mainnet RPC for balances and /proof. The public endpoint rate-limits. |
-| `NEXT_PUBLIC_SOLANA_RPC_URL` | Recommended | RPC the wallet uses to send and confirm. Use a free-tier provider. |
-
-```bash
-npm run dev      # development
-npm run build && npm start
-```
+| `SOLANA_RPC_URL` | Recommended | Server-side mainnet RPC for balances, simulation and /proof. The public endpoint rate-limits |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | Recommended | RPC the wallet uses to send and confirm |
+| `NEXT_PUBLIC_DEMO_WALLET` | Optional | A real wallet shown read-only by "Try without a wallet" |
 
 ### Routes
+
 | Route | Purpose |
 | --- | --- |
-| `GET /api/pick` | Current pick, full log, gram price, drawer facts |
-| `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned transaction and figures |
+| `GET /api/pick` | Current pick, full log, gram price, drawer facts. Readable from any site |
+| `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned, simulated transaction and figures |
+| `GET /api/quote/sell?mint=&amount=` | A live sell quote with no transaction (the sample wallet's sell screen) |
 | `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
+| `GET /api/fx` | Units of each supported currency per US dollar, from CoinGecko |
 | `GET /api/health` | Data sources in use and the pick cache's age; no outside calls |
 
 Full request and response shapes: [docs/API.md](docs/API.md).
 
 ### Scripts
+
 | Command | What it does |
 | --- | --- |
 | `npm run verify` | The live pick and rejection log (`--json` for machine output) |
@@ -167,51 +271,45 @@ Full request and response shapes: [docs/API.md](docs/API.md).
 | `npm run proof:add -- <signature>` | Reads a confirmed swap from Solana and records it for /proof (`--note "…"`, `--dry-run`) |
 | `npm run check` | Type check and tests |
 
-## Safety
-- **Non-custodial.** The server only builds unsigned transactions; the user's wallet signs.
-- **The client chooses nothing that matters.** A buy always goes to the live pick's mint; sells
-  are limited to allocated gold in the policy file; token decimals come from the server.
-- **Jupiter is checked, not trusted.** The quote must match the requested mints and amount at
-  0.5% slippage, and the transaction must be unsigned, paid for by the user's wallet, and need no
-  other signature. Anything else is refused (HTTP 502).
-- **Simulated before you see it.** Each transaction is run on mainnet first. It must take exactly
-  the quoted USDC or gold, bring in at least the quoted minimum, touch no other token, spend at most
-  0.01 SOL and leave every token account's owner, delegate and close authority as they were.
-- **Cost guard.** A buy costing more than 1% over CoinGecko's gold price is refused; a poor sell
-  price is never blocked but is stated.
-- **Stale data.** If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes,
-  marked as such). Trades need a pick under 2 minutes old.
-- **Rate limits** per client on `/api/swap` (20/min) and `/api/holdings` (60/min), keyed on the
-  address the host sets (`x-real-ip`), never on one the caller can write.
-- **Proof can't overclaim.** `proof:add` records what the chain shows the signer's balances did,
-  and refuses failed or non-USDC transactions.
+## Project layout
 
-## Layout
 ```
-app/              / (paperclip), /proof, api/pick, api/swap, api/holdings
-components/       Paperclip, Collapse, Shop, Drawer, WalletButton
+app/              pages (/, /proof, /share) and API routes (pick, swap, quote/sell, holdings, fx, health)
+components/       Hero, WhichGold, Goals, Paperclip, Collapse, Drawer, RefusalRoom, ShopContext, …
 lib/pick/         engine, policy, copy (shared by the site and scripts/pick.ts)
 lib/coingecko.ts  CoinGecko and GeckoTerminal client
 lib/jupiter.ts    quotes and swap transactions
-lib/solana.ts     balances
 lib/swap.ts       swap preparation and safety checks
+lib/simulate.ts   mainnet simulation and balance-change check
+lib/solana.ts     balances
+lib/goals.ts      goals, milestones, calendar reminder, share cards
+lib/currency.ts   local currencies (with lib/fx.ts)
 lib/proof.ts      reads a confirmed swap's balance changes for /proof
 lib/rate-limit.ts per-client limits
-lib/client/       browser purchase record, signing and confirmation
+lib/client/       browser purchase record, goal, signing and confirmation
 data/             gold-policy.json, proof-transactions.json
 scripts/          pick.ts (verify), probe.ts, proof-add.ts
 tests/            vitest, including a real mainnet transaction fixture
 ```
 
 ## Docs
-- [For judges](JUDGE.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Pitch](docs/PITCH.md)
-- [Plan](docs/PLAN.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [API and front-end contract](docs/API.md)
-- [Decisions](docs/DECISIONS.md)
-- [Research](docs/RESEARCH.md)
-- [Submission kit](docs/SUBMISSION.md)
+
+| Doc | What's in it |
+| --- | --- |
+| [JUDGE.md](JUDGE.md) | Three claims with links, what changed, Aurly's limits |
+| [Roadmap](docs/ROADMAP.md) | First gram without USDC, gold savings circles, the check as a public service |
+| [Pitch](docs/PITCH.md) | The idea in one page |
+| [Architecture](docs/ARCHITECTURE.md) | How the parts fit |
+| [API](docs/API.md) | Request and response shapes, status codes |
+| [Decisions](docs/DECISIONS.md) | Every decision and its reason |
+| [Research](docs/RESEARCH.md) | The gold tokens on Solana and their sources |
+| [Plan](docs/PLAN.md) | The build plan |
+| [Submission kit](docs/SUBMISSION.md) | Submission text, X post, video script |
+
+## License
+
+[MIT](LICENSE) © 2026 Rita
+
+---
 
 Data by CoinGecko API. Not investment advice. Tokenized gold may not be offered where you live.
