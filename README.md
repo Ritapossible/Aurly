@@ -20,6 +20,11 @@ before every purchase, shows why each was rejected, and lets you buy the survivo
 paperclip weighs about a gram, so the paperclip on screen fills as you save, toward a goal you
 choose: a ring, a chain, a coin.
 
+Today the survivor is Tether Gold (XAUt0). In Tether's words, each token is "one fine troy ounce of
+gold on a gold bar that meets the LBMA's Good Delivery standard"
+([Tether Gold FAQ](https://gold.tether.to/faq)): the London Bullion Market Association's rule for what counts as a
+bar in the wholesale gold market.
+
 Aurly holds nothing: the server builds an unsigned transaction, checks it, test-runs it on Solana,
 and your own wallet signs it.
 
@@ -43,6 +48,7 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 - [How CoinGecko API is used](#how-coingecko-api-is-used)
 - [How Solana is used](#how-solana-is-used)
 - [Safety](#safety)
+- [How Aurly makes money](#how-aurly-makes-money)
 - [Setup](#setup)
 - [Project layout](#project-layout)
 - [Docs](#docs)
@@ -186,7 +192,7 @@ Deterministic, no LLM. Code: `lib/pick/engine.ts`.
 | Candidates | Every CoinGecko coin with a Solana address and "gold" in its name or symbol, plus every product in `data/gold-policy.json` | — |
 | Priced like gold | Unit price within **2%** of one troy ounce or one gram of gold | Counted: "N tokens called gold aren't priced like gold." |
 | Issuer | A listed issuer behind it (CoinGecko RWA tickers with an Analyst key; the policy file otherwise) | "Priced like gold, but no issuer behind it." |
-| Policy | One fixed weight of allocated gold, nothing attached | Fund share / programme lines |
+| Policy | One fixed weight of allocated gold, nothing attached, as the issuer states it (Tether Gold: one troy ounce on an LBMA Good Delivery bar) | Fund share / programme lines |
 | Depth | Jupiter liquidity **≥ $100K**; $10 in and straight back out each within **1%** of gold's price | "Real gold, too thin to sell back." |
 | New gold | Listed in CoinGecko's gold markets and priced like gold, but not yet in the policy file: depth tested, held for review | "New gold: … Aurly buys it once its issuer and structure are reviewed." |
 | Choose | Most gold per dollar | — |
@@ -264,6 +270,14 @@ API, same response shape). `npm run verify` prints which one it used.
 | **Stale data** | If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes, marked as such). Trades need a pick under 2 minutes old |
 | **Rate limits** | Per client on `/api/swap` (20/min), `/api/quote/sell` (30/min), `/api/holdings` and `/api/fx` (60/min) and `/share/card` (30/min), keyed on the address the host sets (`x-real-ip`), never on one the caller can write. Shared across server instances when Upstash Redis is configured, else per instance |
 | **Proof can't overclaim** | `proof:add` records what the chain shows the signer's balances did, and refuses failed or non-USDC transactions |
+
+## How Aurly makes money
+
+Today it charges nothing: the swap carries no Aurly fee, only Jupiter's route and Solana's network
+fee. The plan ([roadmap](docs/ROADMAP.md#how-aurly-pays-for-itself)) is a small fee on each buy
+through Jupiter's built-in platform fee, shown before signing and counted by the cost guard, so a
+buy still lands within 1% of gold's price. Heavy users of the check API (wallets, exchanges) would
+pay; the public answer stays free. Never a cut of the gold, custody, lending or yield.
 
 ## Setup
 

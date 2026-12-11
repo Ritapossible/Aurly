@@ -47,7 +47,7 @@ with $10 preselected.
 | --- | --- | --- |
 | Priced like gold | CoinGecko `/rwas/markets?ids=gold`, `/onchain/.../tokens/multi` | its price is more than 2% from gold's |
 | Real issuer | CoinGecko `/rwas/gold/tickers` (Analyst plan) | no gold market behind it |
-| Structure | `data/gold-policy.json`, every entry sourced | it is a fund share, or carries a yield programme |
+| Structure | `data/gold-policy.json`, every entry sourced to the issuer (Tether Gold: "one fine troy ounce of gold on a gold bar that meets the LBMA's Good Delivery standard", [FAQ](https://gold.tether.to/faq)) | it is a fund share, or carries a yield programme |
 | Depth | CoinGecko pool reserves, then a real $10 round trip through Jupiter | under $100,000 of liquidity, or $10 in or out costs over 1% |
 
 Nothing names the winner in code: every input above is fetched again on each run, except what a
@@ -76,12 +76,15 @@ ranking is idle and the page says so.
 - **No yield.** Gold sitting in your wallet earns nothing. Aurly refused the one candidate that
   offers yield, on purpose.
 - **Tether Gold carries Tether's issuer risk.** Aurly checks that a token is real gold with real
-  markets; it can't audit a vault. The issuer is named on screen before you buy.
+  markets; it can't audit a vault. The LBMA Good Delivery backing is Tether's statement, cited, not
+  something Aurly verifies. The issuer is named on screen before you buy.
 - **You need USDC and a little SOL to start.** Getting them in naira or cedis is the hardest step
   for the person Aurly is for, and Aurly doesn't solve it yet ([roadmap](docs/ROADMAP.md)).
 - **Aurly holds nothing.** No account, no custody, no keys: the gold goes from your wallet to your
   wallet. That also means Aurly can't recover a lost wallet.
 - **No physical delivery.** You own a token backed by gold, not a bar in a drawer.
+- **No fee yet, so no revenue yet.** The plan is a small fee on each buy, disclosed and kept inside
+  the 1% cost guard ([README](README.md#how-aurly-makes-money)).
 
 ## Where it goes next
 
