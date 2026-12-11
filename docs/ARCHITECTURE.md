@@ -110,7 +110,7 @@ unsigned, paid for by the user, one signer; sell decimals read server-side.
 | `SOLANA_RPC_URL` | Mainnet RPC (the public endpoint is rate-limited; use a free-tier provider) |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | Same or a public one, for the wallet adapter |
 
-## File layout (planned; see README for the built layout)
+## File layout (planned; the built layout is under Reference below)
 ```
 app/            pages: / (paperclip), /proof
 app/api/        pick, swap, holdings, proof
