@@ -194,11 +194,16 @@ export async function runPick(sources: PickSources, policy: GoldPolicy, now = ne
   }
   const survivors: Survivor[] = [];
   const thin = "Real gold, too thin to sell back.";
+  const unmeasured = "Real gold, but no Jupiter liquidity found to sell back.";
 
   for (const { entry, unit, price, gap } of toDepth) {
     const info = liquidity.get(entry.mint);
     const liquidityUsd = info?.liquidityUsd ?? null;
-    if (!info || liquidityUsd === null || liquidityUsd < POLICY.minLiquidityUsd) {
+    if (!info || liquidityUsd === null) {
+      reject(entry, "depth", unmeasured, null);
+      continue;
+    }
+    if (liquidityUsd < POLICY.minLiquidityUsd) {
       reject(entry, "depth", thin, liquidityUsd);
       continue;
     }

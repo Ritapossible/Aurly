@@ -20,7 +20,7 @@ export function AppHeader() {
         <div className="site-actions">
           {!publicKey && (
             <a className="button button-small button-sample app-sample" href="/app?demo=1">
-              Try a sample
+              Try without a wallet
             </a>
           )}
           <WalletButton />

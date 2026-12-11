@@ -129,3 +129,57 @@ docs/           pitch, plan, architecture, decisions, research
   sentence lives in the drawer: "The company that issues this can freeze stolen tokens. A
   token nobody can freeze isn't backed by anything."
 - Geography notice and "not investment advice" in the footer.
+
+## Reference
+
+Moved here from the README so the README stays short for judges.
+
+### Routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | The landing page: what Aurly is, which gold and why, goals. "Launch app" opens the app |
+| `/app` | The app: buy ($1–$500, with $10/$25/$50/$100 shortcuts) or sell (25%, 50%, all) with a live preview, and your gold beside it. `?demo=1` shows the sample wallet; `?tab=sell` opens on selling |
+| `GET /api/pick` | Current pick, full log, gram price, drawer facts. Readable from any site |
+| `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned, simulated transaction and figures |
+| `GET`, `POST /api/actions/buy` | The buy as a standard Solana Action endpoint. GET: the card with the live pick, $5/$10/$25 and a custom amount. POST `{ account }` with `?amount=`: the same unsigned, simulated transaction as `/api/swap` |
+| `/actions.json`, `/buy` | Maps the site's `/buy` path to the Action; a browser opening `/buy?amount=N` is sent to `/app` with that amount preselected |
+| `GET /api/quote/sell?mint=&amount=` | A live sell quote with no transaction (the sample wallet's sell screen) |
+| `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
+| `GET /api/fx` | Units of each supported currency per US dollar, from CoinGecko |
+| `GET /api/health` | Data sources in use and the pick cache's age; no outside calls |
+
+Full request and response shapes: [docs/API.md](docs/API.md).
+
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run verify` | The live pick and rejection log (`--json` for machine output) |
+| `npm run probe` | Status and latency of every data source; shows whether a CoinGecko key unlocks the RWA issuer check |
+| `npm run proof:add -- <signature>` | Reads a confirmed swap from Solana and records it for /proof (`--note "…"`, `--dry-run`) |
+| `npm run check` | Type check and tests |
+
+### Project layout
+
+```
+app/              pages (/, /proof, /share) and API routes (pick, swap, actions/buy, quote/sell, holdings, fx, health)
+components/       Hero, WhichGold, Goals, Paperclip, Collapse, Drawer, RefusalRoom, ShopContext, …
+lib/pick/         engine, policy, copy (shared by the site and scripts/pick.ts)
+lib/coingecko.ts  CoinGecko and GeckoTerminal client
+lib/jupiter.ts    quotes and swap transactions
+lib/swap.ts       swap preparation and safety checks
+lib/simulate.ts   mainnet simulation and balance-change check
+lib/actions.ts    the buy as a Solana Action, on the same swap path
+lib/blink.ts      buy links (/buy?amount=, the Action URL)
+lib/solana.ts     balances
+lib/goals.ts      goals, milestones, calendar reminder, share cards
+lib/currency.ts   local currencies (with lib/fx.ts)
+lib/proof.ts      reads a confirmed swap's balance changes for /proof
+lib/rate-limit.ts per-client limits
+lib/client/       browser purchase record, goal, signing and confirmation
+data/             gold-policy.json, proof-transactions.json
+scripts/          pick.ts (verify), probe.ts, proof-add.ts
+tests/            vitest, including a real mainnet transaction fixture
+```
+

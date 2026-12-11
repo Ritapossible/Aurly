@@ -42,7 +42,7 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 ## Contents
 
 - [How it works](#how-it-works)
-- [For judges: check it in 5 minutes](#for-judges-check-it-in-5-minutes)
+- [For judges: check it in 3 minutes](#for-judges-check-it-in-3-minutes)
 - [What it does](#what-it-does)
 - [The pick](#the-pick)
 - [How CoinGecko API is used](#how-coingecko-api-is-used)
@@ -50,7 +50,6 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 - [Safety](#safety)
 - [How Aurly makes money](#how-aurly-makes-money)
 - [Setup](#setup)
-- [Project layout](#project-layout)
 - [Docs](#docs)
 
 ## How it works
@@ -112,7 +111,7 @@ flowchart LR
     M --> D
 ```
 
-## For judges: check it in 5 minutes
+## For judges: check it in 3 minutes
 
 **Start with [JUDGE.md](JUDGE.md).** Then:
 
@@ -129,7 +128,7 @@ npm run build && npm start   # then open http://localhost:3000 and http://localh
 [aurly.vercel.app/app?demo=1](https://aurly.vercel.app/app?demo=1)). The sample wallet shows the filled
 paperclip, a goal's paperclip chain and the **sell screen with a live Jupiter quote**, with nothing
 to connect or sign. Any wallet can be viewed the same way, read-only:
-`https://aurly.vercel.app/?wallet=<address>`.
+`https://aurly.vercel.app/app?wallet=<address>`.
 
 **The buy as a Solana Action.** `/api/actions/buy` is a standard
 [Solana Action](https://solana.com/docs/advanced/actions) endpoint, and `/actions.json` maps the
@@ -144,20 +143,24 @@ preselected; the weekly calendar reminder links there, so the saving day is one 
 [/proof](https://aurly.vercel.app/proof) to watch the server refuse a look-alike token, a non-gold
 sell and an oversized buy.
 
-`npm run verify` runs the same code as the website. A run on 10 Dec 2026 (abridged):
+`npm run verify` runs the same code as the website. A run on 11 Dec 2026 with the Analyst key
+(abridged: the issuer and mint line under each token is left out):
 
 ```
-Gold reference: $3,755 per troy ounce, $121 per gram
-Candidates: 50 Solana tokens called gold or listed in the policy file
-  · 39 tokens called gold aren't priced like gold.
-  ✗ GOLD    ORO GOLD          One ounce of allocated gold, and the issuer also runs optional
-                              staking and leasing for yield. We buy the ounce with nothing
-                              attached. This was a choice, not a price.
-  ✗ DGLD    DGLD              Real gold, too thin to sell back.
-  ✗ XAUm    Matrixdock Gold   Real gold, too thin to sell back.
-  ✗ GLDx    Gold xStock       A share of a gold fund, not a gram of gold.
+Gold reference: $3,708 per troy ounce, $119 per gram
+Candidates: 47 Solana tokens called gold or listed in the policy file
+  · 36 tokens called gold aren't priced like gold.
+  ✗ GOLD    ORO GOLD
+      One ounce of allocated gold, and the issuer also runs optional staking and leasing for yield. We buy the ounce with nothing attached. This was a choice, not a price.
+  ✗ DGLD    DGLD
+      Real gold, too thin to sell back.
+  ✗ XAUm    Matrixdock Gold
+      Real gold, but no Jupiter liquidity found to sell back.
+  ✗ GLDx    Gold xStock
+      A share of a gold fund, not a gram of gold.
   …
-  ✓ XAUt0   Tether Gold       $10 buys 0.0828 g; cost to buy 0.072%; liquidity $308,424
+  ✓ XAUt0   Tether Gold (Tether (TG Commodities))
+      $10 buys 0.0839 g; cost to buy 0%, cost to sell straight back 0.083%; liquidity $288,683
 
 Pick: Tether Gold (XAUt0)
 Ranking: idle. Only one token passed every check, so "most gold per dollar" decided nothing.
@@ -300,54 +303,7 @@ npm run build && npm start  # production
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Share rate limits across all server instances |
 | `JUPITER_API_KEY` | Recommended | A free key from portal.jup.ag: higher rate limits than the keyless endpoint. `/api/health` shows `"jupiter": "keyed"` |
 
-### Routes
-
-| Route | Purpose |
-| --- | --- |
-| `/` | The landing page: what Aurly is, which gold and why, goals. "Launch app" opens the app |
-| `/app` | The app: buy ($1–$500, with $10/$25/$50/$100 shortcuts) or sell (25%, 50%, all) with a live preview, and your gold beside it. `?demo=1` shows the sample wallet; `?tab=sell` opens on selling |
-| `GET /api/pick` | Current pick, full log, gram price, drawer facts. Readable from any site |
-| `POST /api/swap` | Buy `{ wallet, direction: "buy", usd }` or sell `{ wallet, direction: "sell", mint, amount, decimals }` → unsigned, simulated transaction and figures |
-| `GET`, `POST /api/actions/buy` | The buy as a standard Solana Action endpoint. GET: the card with the live pick, $5/$10/$25 and a custom amount. POST `{ account }` with `?amount=`: the same unsigned, simulated transaction as `/api/swap` |
-| `/actions.json`, `/buy` | Maps the site's `/buy` path to the Action; a browser opening `/buy?amount=N` is sent to `/app` with that amount preselected |
-| `GET /api/quote/sell?mint=&amount=` | A live sell quote with no transaction (the sample wallet's sell screen) |
-| `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
-| `GET /api/fx` | Units of each supported currency per US dollar, from CoinGecko |
-| `GET /api/health` | Data sources in use and the pick cache's age; no outside calls |
-
-Full request and response shapes: [docs/API.md](docs/API.md).
-
-### Scripts
-
-| Command | What it does |
-| --- | --- |
-| `npm run verify` | The live pick and rejection log (`--json` for machine output) |
-| `npm run probe` | Status and latency of every data source; shows whether a CoinGecko key unlocks the RWA issuer check |
-| `npm run proof:add -- <signature>` | Reads a confirmed swap from Solana and records it for /proof (`--note "…"`, `--dry-run`) |
-| `npm run check` | Type check and tests |
-
-## Project layout
-
-```
-app/              pages (/, /proof, /share) and API routes (pick, swap, actions/buy, quote/sell, holdings, fx, health)
-components/       Hero, WhichGold, Goals, Paperclip, Collapse, Drawer, RefusalRoom, ShopContext, …
-lib/pick/         engine, policy, copy (shared by the site and scripts/pick.ts)
-lib/coingecko.ts  CoinGecko and GeckoTerminal client
-lib/jupiter.ts    quotes and swap transactions
-lib/swap.ts       swap preparation and safety checks
-lib/simulate.ts   mainnet simulation and balance-change check
-lib/actions.ts    the buy as a Solana Action, on the same swap path
-lib/blink.ts      buy links (/buy?amount=, the Action URL)
-lib/solana.ts     balances
-lib/goals.ts      goals, milestones, calendar reminder, share cards
-lib/currency.ts   local currencies (with lib/fx.ts)
-lib/proof.ts      reads a confirmed swap's balance changes for /proof
-lib/rate-limit.ts per-client limits
-lib/client/       browser purchase record, goal, signing and confirmation
-data/             gold-policy.json, proof-transactions.json
-scripts/          pick.ts (verify), probe.ts, proof-add.ts
-tests/            vitest, including a real mainnet transaction fixture
-```
+Routes, scripts and the project layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#routes).
 
 ## Docs
 

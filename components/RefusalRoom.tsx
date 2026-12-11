@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { USDC_MINT } from "@/lib/constants";
 
-/** A random wallet address with no funds and no key held anywhere: refusals happen before any wallet matters. */
+/** A fixed wallet address with no funds and no key held anywhere: refusals happen before any wallet matters. */
 const SAMPLE_WALLET = "3angQAEigABCGEgGTq8MQnjz2mUT3qnxUNiLAXwcRweW";
 /** A token named "Gold" on Solana, priced at a fraction of a cent: one of the look-alikes the pick rejects. */
 const LOOKALIKE_GOLD = "Eh36AX4m5CwyCHHcAy95oWRop2EMYVJbLQq7q77hsX9N";
@@ -90,7 +90,7 @@ export function RefusalRoom() {
         {running ? "Running…" : "Run these against the live server"}
       </button>
       <p className="muted">
-        These are real requests to <code>/api/swap</code> from your browser, for a random empty wallet. The checks
+        These are real requests to <code>/api/swap</code> from your browser, for a fixed, empty sample wallet. The checks
         that can&apos;t be triggered from outside (a transaction paid by someone else, a second signer, a pre-signed
         transaction, a quote that differs from the request) are covered by the tests in <code>tests/swap.test.ts</code>.
       </p>

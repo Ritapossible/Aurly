@@ -16,16 +16,18 @@ Each claim is checked by a link, not by reading on. The numbers are from the liv
    something that isn't gold (400), buy $5,000 (400). Every transaction it does build is test-run on
    Solana first and refused unless it moves exactly what was quoted.
 3. **The pick isn't AI, and you can run it yourself.** `git clone https://github.com/Ritapossible/Aurly && cd Aurly && npm install && npm run verify`
-   prints the same log in a terminal with no wallet and no key.
+   prints the same check in a terminal with no wallet. Without a CoinGecko key it uses the public API
+   and GeckoTerminal, and says so; the issuer step then falls back to the policy file.
 
 **In one line:** buying gold on Solana is easy; knowing which gold is hard.
 Aurly makes the knowing public, checkable and repeated before every purchase.
 
 ## No wallet? Two clicks
 
-Press **Try without a wallet** in the header. You see a real wallet's gold read-only: the filled
-paperclip, a goal as a chain of paperclips, and a live sell quote from Jupiter. Nothing to install,
-nothing to sign. `/?wallet=<any Solana address>` shows any wallet the same way.
+Press **Try without a wallet** in the header. You see an example saver (Ada in Lagos, 1.6 g,
+labelled as an example) with live prices and a live Jupiter sell quote: the filled paperclip, a goal
+as a chain of paperclips, and the sell tab. Nothing to install, nothing to sign. To see a real
+wallet read-only instead, open `/app?wallet=<any Solana address>`.
 
 ## The buy as a Solana Action
 
@@ -50,6 +52,7 @@ with $10 preselected.
 | Structure | `data/gold-policy.json`, every entry sourced to the issuer (Tether Gold: "one fine troy ounce of gold on a gold bar that meets the LBMA's Good Delivery standard", [FAQ](https://gold.tether.to/faq)) | it is a fund share, or carries a yield programme |
 | Depth | CoinGecko pool reserves, then a real $10 round trip through Jupiter | under $100,000 of liquidity, or $10 in or out costs over 1% |
 
+Price and depth are measured live; only what a token *is* comes from the sourced policy file.
 Nothing names the winner in code: every input above is fetched again on each run, except what a
 token *is* (allocated gold or a fund share, yield attached), which no API gives and the policy file
 states with a source. New gold that CoinGecko's markets list is found and tested automatically, and
@@ -69,7 +72,7 @@ ranking is idle and the page says so.
 - **9 Dec:** the shop: pick engine, verify script, Jupiter swap, /proof, hardened backend, CI.
 - **8 Dec:** pitch, plan, research, decisions.
 
-101 tests. Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
+155 tests. Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Limits, stated plainly
 

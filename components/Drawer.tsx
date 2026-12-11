@@ -46,8 +46,8 @@ export function DrawerFacts({ data }: { data: PickResponse }) {
           {canFreeze === false
             ? "Nobody can freeze this token, including its issuer."
             : canFreeze === true
-              ? "The company that issues this can freeze stolen tokens. A token nobody can freeze isn't backed by anything."
-              : "Regulated gold issuers can freeze stolen tokens. A token nobody can freeze isn't backed by anything."}
+              ? "The company that issues this can freeze stolen tokens. Most regulated gold issuers keep that power; Aurly shows it rather than hiding it."
+              : "Most regulated gold issuers keep the power to freeze stolen tokens; Aurly shows this rather than hiding it."}
         </dd>
       </div>
     </dl>
