@@ -2,8 +2,22 @@
 import { fetchJson, HttpError } from "./http";
 import { SLIPPAGE_BPS } from "./constants";
 
-const SWAP_BASE = "https://lite-api.jup.ag/swap/v1";
-const TOKENS_BASE = "https://lite-api.jup.ag/tokens/v2";
+/**
+ * With JUPITER_API_KEY set (a free key from portal.jup.ag), calls go to api.jup.ag with the key and
+ * its higher rate limits; without it, to the keyless lite-api, which is shared and rate-limits sooner.
+ */
+export function jupiterPlan(env: NodeJS.ProcessEnv = process.env): "keyed" | "keyless" {
+  return env.JUPITER_API_KEY?.trim() ? "keyed" : "keyless";
+}
+function jupiterHost(): string {
+  return jupiterPlan() === "keyed" ? "https://api.jup.ag" : "https://lite-api.jup.ag";
+}
+function jupiterHeaders(): Record<string, string> {
+  const key = process.env.JUPITER_API_KEY?.trim();
+  return key ? { "x-api-key": key } : {};
+}
+const SWAP_PATH = "/swap/v1";
+const TOKENS_PATH = "/tokens/v2";
 const SEARCH_BATCH = 50;
 
 export interface JupiterToken {
@@ -57,7 +71,7 @@ export async function getJupiterTokens(mints: string[]): Promise<Map<string, Jup
         isVerified?: boolean;
         tags?: string[];
       }>
-    >(`${TOKENS_BASE}/search?query=${batch.join(",")}`);
+    >(`${jupiterHost()}${TOKENS_PATH}/search?query=${batch.join(",")}`, { headers: jupiterHeaders() });
     for (const row of rows) {
       result.set(row.id, {
         mint: row.id,
@@ -88,10 +102,10 @@ export async function getTokenDecimals(mint: string): Promise<number | null> {
 /** An exact-in quote. Throws NotTradableError when Jupiter has no route. */
 export async function getQuote(inputMint: string, outputMint: string, amount: bigint): Promise<JupiterQuote> {
   const url =
-    `${SWAP_BASE}/quote?inputMint=${inputMint}&outputMint=${outputMint}` +
+    `${jupiterHost()}${SWAP_PATH}/quote?inputMint=${inputMint}&outputMint=${outputMint}` +
     `&amount=${amount.toString()}&slippageBps=${SLIPPAGE_BPS}&restrictIntermediateTokens=true`;
   try {
-    const quote = await fetchJson<JupiterQuote & { error?: string }>(url);
+    const quote = await fetchJson<JupiterQuote & { error?: string }>(url, { headers: jupiterHeaders() });
     if (quote.error || !quote.outAmount) throw new NotTradableError(outputMint, quote.error ?? "No route");
     return quote;
   } catch (error) {
@@ -105,8 +119,9 @@ export async function getQuote(inputMint: string, outputMint: string, amount: bi
 
 /** An unsigned swap transaction for the user's wallet to sign. The server never signs. */
 export async function buildSwapTransaction(quote: JupiterQuote, userPublicKey: string): Promise<SwapTransaction> {
-  return fetchJson<SwapTransaction>(`${SWAP_BASE}/swap`, {
+  return fetchJson<SwapTransaction>(`${jupiterHost()}${SWAP_PATH}/swap`, {
     method: "POST",
+    headers: jupiterHeaders(),
     body: {
       quoteResponse: quote,
       userPublicKey,

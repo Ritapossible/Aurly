@@ -135,7 +135,7 @@ the pick has failed and nothing recent can be shown. The `pick` numbers belong t
 that answered (`scope: "instance"`); on Vercel another instance can report a different age.
 
 ```json
-{ "ok": true, "coingeckoPlan": "public", "onchainSource": "geckoterminal", "rpc": "public",
+{ "ok": true, "coingeckoPlan": "public", "onchainSource": "geckoterminal", "rpc": "public", "jupiter": "keyless",
   "policyVersion": 1, "pick": { "scope": "instance", "lastGoodAt": "…", "ageSeconds": 12, "lastFailureAt": null, "lastError": null } }
 ```
 

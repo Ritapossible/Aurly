@@ -193,3 +193,27 @@ describe("CORS, limits and discovery", () => {
     expect(parseBuyAmount(null)).toBeNull();
   });
 });
+
+describe("when Jupiter is busy", () => {
+  it("says to wait a minute, with Retry-After, instead of a generic failure", async () => {
+    const { HttpError, BUSY_MESSAGE } = await import("@/lib/http");
+    const busy = deps({
+      quote: async () => {
+        throw new HttpError(429, "https://lite-api.jup.ag/swap/v1/quote", "Too many requests");
+      },
+    });
+    const response = await postBuy(post({ account: wallet.toBase58() }), busy);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("30");
+    expect(((await response.json()) as { message: string }).message).toBe(BUSY_MESSAGE);
+  });
+});
+
+describe("Jupiter API key", () => {
+  it("is used only when JUPITER_API_KEY is set", async () => {
+    const { jupiterPlan } = await import("@/lib/jupiter");
+    expect(jupiterPlan({ JUPITER_API_KEY: "k" } as never)).toBe("keyed");
+    expect(jupiterPlan({ JUPITER_API_KEY: "  " } as never)).toBe("keyless");
+    expect(jupiterPlan({} as never)).toBe("keyless");
+  });
+});

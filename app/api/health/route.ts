@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server";
 import { coinGeckoConfig } from "@/lib/env";
 import { onchainSource } from "@/lib/coingecko";
+import { jupiterPlan } from "@/lib/jupiter";
 import { DISPLAY_MAX_AGE_MS, pickCacheStatus } from "@/lib/pick/live";
 import { goldPolicy } from "@/lib/pick/policy";
 
@@ -17,6 +18,7 @@ export interface HealthResponse {
   coingeckoPlan: "pro" | "demo" | "public";
   onchainSource: "coingecko" | "geckoterminal";
   rpc: "custom" | "public";
+  jupiter: "keyed" | "keyless";
   policyVersion: number;
   pick: {
     /** Always "instance": these numbers come from the server instance that answered this request. */
@@ -40,6 +42,7 @@ export function GET() {
     coingeckoPlan: coinGeckoConfig().plan,
     onchainSource: onchainSource(),
     rpc: process.env.SOLANA_RPC_URL?.trim() ? "custom" : "public",
+    jupiter: jupiterPlan(),
     policyVersion: goldPolicy.version,
     pick: {
       scope: "instance",

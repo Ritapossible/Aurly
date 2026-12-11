@@ -69,6 +69,14 @@ export async function fetchJson<T>(url: string, options: FetchJsonOptions = {}):
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
+/** True when an outside service turned the request away for going too fast, even after retries. */
+export function isRateLimited(error: unknown): boolean {
+  return error instanceof HttpError && error.status === 429;
+}
+
+/** Said when a price or route service is rate-limiting us: the fix is to wait, not to change anything. */
+export const BUSY_MESSAGE = "Prices are busy right now. Nothing was sent; try again in a minute.";
+
 /** True for responses that mean "this plan or key can't use this endpoint". */
 export function isAccessDenied(error: unknown): boolean {
   return error instanceof HttpError && [401, 403, 404].includes(error.status);

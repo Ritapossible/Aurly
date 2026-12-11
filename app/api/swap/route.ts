@@ -5,6 +5,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildSwapTransaction, getQuote, getTokenDecimals, NotTradableError } from "@/lib/jupiter";
 import { pickForTrade, PickUnavailableError } from "@/lib/pick/live";
+import { BUSY_MESSAGE, isRateLimited } from "@/lib/http";
 import { fail, routeLimiter } from "@/lib/route";
 import { prepareSwap, SwapRejected, UnsafeSwapError } from "@/lib/swap";
 import { simulateAndCheck } from "@/lib/simulate";
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest) {
       console.error("swap refused: unexpected quote or transaction", error.message);
       return fail(502, "The swap route returned something unexpected, so it wasn't used. Try again.");
     }
+    if (isRateLimited(error)) return fail(503, BUSY_MESSAGE, { "Retry-After": "30" });
     console.error("swap failed", error);
     return fail(503, "Couldn't prepare the transaction. Try again in a moment.");
   }

@@ -7,6 +7,7 @@
  * shapes differ: the Actions spec names the wallet `account` and wants errors as `{ message }`.
  */
 import { NotTradableError } from "./jupiter";
+import { BUSY_MESSAGE, isRateLimited } from "./http";
 import { PickUnavailableError, type PickSnapshot } from "./pick/live";
 import { offerSentence } from "./pick/copy";
 import { formatGrams } from "./goals";
@@ -153,6 +154,7 @@ export async function postBuy(request: Request, deps: SwapDeps): Promise<Respons
       console.error("action refused: unexpected quote or transaction", error.message);
       return actionError(502, "The swap route returned something unexpected, so it wasn't used. Try again.");
     }
+    if (isRateLimited(error)) return actionError(503, BUSY_MESSAGE, { "Retry-After": "30" });
     console.error("action failed", error);
     return actionError(503, "Couldn't prepare the transaction. Try again in a moment.");
   }

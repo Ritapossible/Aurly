@@ -284,6 +284,7 @@ npm run build && npm start  # production
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | Recommended | RPC the wallet uses to send and confirm |
 | `NEXT_PUBLIC_DEMO_WALLET` | Optional | A real wallet shown read-only by "Try without a wallet" |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Share rate limits across all server instances |
+| `JUPITER_API_KEY` | Recommended | A free key from portal.jup.ag: higher rate limits than the keyless endpoint. `/api/health` shows `"jupiter": "keyed"` |
 
 ### Routes
 
