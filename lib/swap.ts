@@ -16,13 +16,14 @@ import type { JupiterQuote, SwapTransaction } from "./jupiter";
 import type { SwapResponse } from "./api";
 
 export { MIN_BUY_USD, MAX_BUY_USD } from "./constants";
-import { MIN_BUY_USD, MAX_BUY_USD } from "./constants";
+import { GIFT_MAX_ACCOUNTS, MIN_BUY_USD, MAX_BUY_USD } from "./constants";
 
 export interface SwapDeps {
   /** The pick to trade against; must be recent. */
   pick(): Promise<PickSnapshot>;
-  quote(inputMint: string, outputMint: string, amount: bigint): Promise<JupiterQuote>;
-  build(quote: JupiterQuote, userPublicKey: string): Promise<SwapTransaction>;
+  quote(inputMint: string, outputMint: string, amount: bigint, options?: { maxAccounts?: number }): Promise<JupiterQuote>;
+  /** With `recipient`, the gold goes to that wallet instead of the buyer's (lib/gift.ts). */
+  build(quote: JupiterQuote, userPublicKey: string, recipient?: string): Promise<SwapTransaction>;
   /** The mint's decimals from a trusted source, or null if unknown. */
   decimals(mint: string): Promise<number | null>;
   /**
@@ -32,7 +33,7 @@ export interface SwapDeps {
   simulate(
     base64: string,
     wallet: PublicKey,
-    expect: { inMint: string; inAmount: bigint; outMint: string; minOut: bigint },
+    expect: { inMint: string; inAmount: bigint; outMint: string; minOut: bigint; recipient?: string },
     direction: "buy" | "sell",
   ): Promise<void>;
 }
@@ -99,6 +100,23 @@ function field(body: unknown, key: string): unknown {
   return body && typeof body === "object" ? (body as Record<string, unknown>)[key] : undefined;
 }
 
+/**
+ * The wallet a gift goes to, or null for a normal buy. Only a regular wallet address is accepted,
+ * and never the buyer's own.
+ */
+function parseRecipient(value: unknown, wallet: PublicKey): PublicKey | null {
+  if (value === undefined || value === null || value === "") return null;
+  const recipient = parsePublicKey(value);
+  if (!recipient) {
+    if (parsePublicKey(value, { allowOffCurve: true })) {
+      throw new SwapRejected(400, "Gold can only be sent to a regular Solana wallet address, not a program or smart wallet.");
+    }
+    throw new SwapRejected(400, "The recipient isn't a Solana wallet address. Check it and try again.");
+  }
+  if (recipient.equals(wallet)) throw new SwapRejected(400, "That's your own wallet. Turn off the gift to buy for yourself.");
+  return recipient;
+}
+
 export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapResponse> {
   const wallet = parsePublicKey(field(body, "wallet"));
   if (!wallet) {
@@ -109,6 +127,9 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
   }
   const direction = field(body, "direction");
   if (direction !== "buy" && direction !== "sell") throw new SwapRejected(400, "direction must be buy or sell.");
+
+  const recipient = parseRecipient(field(body, "recipient"), wallet);
+  if (recipient && direction !== "buy") throw new SwapRejected(400, "Only buys can be sent to someone else.");
 
   if (direction === "buy") {
     const usd = Number(field(body, "usd"));
@@ -126,7 +147,9 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
     const usdPerGram = pick.reference.usdPerGram;
 
     const amount = usdcBaseUnits(usd);
-    const quote = await deps.quote(USDC_MINT, winner.mint, amount);
+    const quote = recipient
+      ? await deps.quote(USDC_MINT, winner.mint, amount, { maxAccounts: GIFT_MAX_ACCOUNTS })
+      : await deps.quote(USDC_MINT, winner.mint, amount);
     checkQuote(quote, USDC_MINT, winner.mint, amount);
     const grams = fromBaseUnits(quote.outAmount, winner.decimals) * gramsPerUnit(winner.unit);
     const cost = usd / (grams * usdPerGram) - 1;
@@ -140,12 +163,20 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
         `Buying $${usd} right now could cost up to ${formatPercent(maxCost)} more than gold's price. Try a smaller amount.`,
       );
     }
-    const tx = await deps.build(quote, wallet.toBase58());
+    const tx = recipient
+      ? await deps.build(quote, wallet.toBase58(), recipient.toBase58())
+      : await deps.build(quote, wallet.toBase58());
     checkTransaction(tx.swapTransaction, wallet);
     await deps.simulate(
       tx.swapTransaction,
       wallet,
-      { inMint: USDC_MINT, inAmount: amount, outMint: winner.mint, minOut: BigInt(quote.otherAmountThreshold) },
+      {
+        inMint: USDC_MINT,
+        inAmount: amount,
+        outMint: winner.mint,
+        minOut: BigInt(quote.otherAmountThreshold),
+        ...(recipient ? { recipient: recipient.toBase58() } : {}),
+      },
       "buy",
     );
     return {
@@ -164,6 +195,7 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
       maxCost,
       usdPerGram,
       warning: null,
+      recipient: recipient?.toBase58() ?? null,
     };
   }
 
@@ -196,6 +228,7 @@ export async function prepareSwap(body: unknown, deps: SwapDeps): Promise<SwapRe
     cost,
     maxCost: 1 - fromBaseUnits(quote.otherAmountThreshold, USDC_DECIMALS) / (grams * usdPerGram),
     usdPerGram,
+    recipient: null,
     // Selling is never blocked (you can always leave), but a poor price is said plainly.
     warning:
       cost > POLICY.maxSellCost

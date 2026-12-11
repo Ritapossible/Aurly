@@ -32,3 +32,6 @@ export const POLICY = {
 export const SLIPPAGE_BPS = 50;
 
 export const ATTRIBUTION = "Data by CoinGecko API";
+
+/** Jupiter routes for gifts use fewer accounts, leaving room to open the recipient's gold account. */
+export const GIFT_MAX_ACCOUNTS = 48;

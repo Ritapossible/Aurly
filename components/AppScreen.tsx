@@ -14,7 +14,8 @@ import { MAX_BUY_USD, MIN_BUY_USD } from "@/lib/constants";
 import { parseBuyAmount } from "@/lib/blink";
 import { Paperclip } from "./Paperclip";
 import { phaseLabel, TRADE_STATUS_ID, useShop } from "./ShopContext";
-import { PhaseNote, SellForm } from "./TradeParts";
+import { PhaseNote, SellForm, shortAddress } from "./TradeParts";
+import { isWalletAddress } from "@/lib/demo";
 import { useNoWallet } from "./WalletButton";
 
 const PRESETS = [10, 25, 50, 100];
@@ -120,8 +121,10 @@ export function AppScreen() {
 
 function BuyForm() {
   const shop = useShop();
-  const { data, buyUsd, setBuyUsd, balances, connected, demo, money, busy, phase, stepUsd } = shop;
+  const { data, buyUsd, setBuyUsd, balances, connected, demo, money, busy, phase, stepUsd, giftTo, setGiftTo, walletAddress } = shop;
   const [text, setText] = useState(String(buyUsd));
+  const [gifting, setGifting] = useState(false);
+  const [giftText, setGiftText] = useState("");
   const winner = data?.pick.winner ?? null;
 
   // A link such as /buy?amount=10 (the calendar reminder's) arrives here with the amount preselected.
@@ -148,6 +151,23 @@ function BuyForm() {
   const tooMuch = valid && balances !== null && balances.usdc < amount;
   const grams = valid ? (winner.step.gramsOut * amount) / stepUsd : 0;
   const signing = phaseLabel(phase, "buy");
+  const giftAddress = giftText.trim();
+  const giftProblem = !gifting
+    ? null
+    : giftAddress === ""
+      ? "empty"
+      : !isWalletAddress(giftAddress)
+        ? "That doesn't look like a Solana wallet address."
+        : giftAddress === walletAddress
+          ? "That's your own wallet. Turn off the gift to buy for yourself."
+          : null;
+
+  const chooseGift = (on: boolean, value = giftText) => {
+    setGifting(on);
+    setGiftText(value);
+    const address = value.trim();
+    setGiftTo(on && isWalletAddress(address) && address !== walletAddress ? address : null);
+  };
 
   const choose = (value: string) => {
     const clean = value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
@@ -161,11 +181,12 @@ function BuyForm() {
   else if (!connected) action = { label: "Connect wallet", onClick: shop.connectWallet, disabled: false };
   else if (!valid) action = { label: `Enter $${MIN_BUY_USD} to $${MAX_BUY_USD}`, onClick: () => {}, disabled: true };
   else if (tooMuch) action = { label: "Not enough USDC", onClick: () => {}, disabled: true };
+  else if (gifting && giftProblem) action = { label: "Add their wallet address", onClick: () => {}, disabled: true };
   else
     action = {
-      label: signing ?? `Buy ${formatGrams(grams)} of gold`,
+      label: signing ?? (gifting ? `Send ${formatGrams(grams)} of gold` : `Buy ${formatGrams(grams)} of gold`),
       onClick: () => void shop.trade("buy"),
-      disabled: !shop.canBuy || busy,
+      disabled: !shop.canBuy || busy || (gifting && giftTo === null),
     };
 
   return (
@@ -219,8 +240,46 @@ function BuyForm() {
         </div>
       </div>
 
+      <div className="gift">
+        <label className="gift-toggle">
+          <input type="checkbox" checked={gifting} disabled={busy} onChange={(e) => chooseGift(e.target.checked)} />
+          Send it to someone else
+        </label>
+        {gifting && (
+          <div className="trade-field">
+            <label className="trade-label" htmlFor="gift-address">
+              Their Solana wallet address
+            </label>
+            <input
+              id="gift-address"
+              className="gift-input"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder="Paste their address"
+              value={giftText}
+              disabled={busy}
+              aria-invalid={giftProblem !== null && giftProblem !== "empty"}
+              aria-describedby="gift-help"
+              onChange={(e) => chooseGift(true, e.target.value)}
+            />
+            {giftProblem && giftProblem !== "empty" ? (
+              <p className="gift-error" role="alert">
+                {giftProblem}
+              </p>
+            ) : (
+              giftTo && <p className="gift-to">Sending to {shortAddress(giftTo)}. Check that it matches theirs.</p>
+            )}
+            <p id="gift-help" className="trade-muted">
+              The gold goes straight to their wallet and is theirs to keep or sell. Gold sent to a wrong address can&apos;t
+              be brought back. If they&apos;ve never held {winner.symbol}, your wallet also pays about 0.002 SOL to open their gold account.
+            </p>
+          </div>
+        )}
+      </div>
+
       <div className="trade-box trade-box-out">
-        <span className="trade-label">You get about</span>
+        <span className="trade-label">{gifting ? "They get about" : "You get about"}</span>
         <p className="trade-amount" aria-live="polite">
           {valid ? formatGrams(grams) : "—"}
           <span className="trade-unit">of gold</span>

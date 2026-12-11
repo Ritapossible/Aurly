@@ -2199,3 +2199,52 @@ code,
   font-size: 0.85rem;
   color: var(--muted);
 }
+
+/* Buying for someone else */
+.gift {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gift-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.gift-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+
+.gift-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  padding: 12px;
+}
+
+.gift-input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.gift-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--red);
+}
+
+.gift-to {
+  margin: 0;
+  font-size: 0.85rem;
+}

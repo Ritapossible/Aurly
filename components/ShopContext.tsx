@@ -33,7 +33,16 @@ export type Phase =
   | { kind: "preparing"; direction: Direction }
   | { kind: "signing"; direction: Direction }
   | { kind: "confirming"; direction: Direction }
-  | { kind: "done"; direction: Direction; signature: string; grams: number; usd: number; warning: string | null }
+  | {
+      kind: "done";
+      direction: Direction;
+      signature: string;
+      grams: number;
+      usd: number;
+      warning: string | null;
+      /** For a gift, the wallet the gold went to. */
+      recipient: string | null;
+    }
   /** Sent, but the outcome couldn't be read yet. Never reported as failed: it may still land. */
   | { kind: "unknown"; direction: Direction; signature: string; swap: SwapResponse; checking: boolean }
   | { kind: "error"; message: string; signature?: string };
@@ -75,6 +84,11 @@ interface ShopState {
   /** One rule for every buy button on the page. */
   canBuy: boolean;
   collapseActive: boolean;
+  /** The connected wallet's address, or null. */
+  walletAddress: string | null;
+  /** For a gift: the wallet the next buy sends its gold to; null buys for this wallet. */
+  giftTo: string | null;
+  setGiftTo(address: string | null): void;
   /** The amount the next buy spends, in USD (the app's amount picker; `stepUsd` elsewhere). */
   buyUsd: number;
   setBuyUsd(usd: number): void;
@@ -155,6 +169,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
   const [demoHoldings, setDemoHoldings] = useState<HoldingsResponse | null>(null);
   const [sell, setSellState] = useState<SellPanel | null>(null);
   const [buyUsdChoice, setBuyUsd] = useState<number | null>(null);
+  const [giftTo, setGiftTo] = useState<string | null>(null);
   const quoteRequest = useRef(0);
 
   // Browser-only state, read after the first render so server and client markup match.
@@ -332,11 +347,17 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     async (direction: Direction, signature: string, swap: SwapResponse) => {
       if (!address) return;
       const actual = await actualTrade(connection, signature, { mint: swap.mint, symbol: swap.symbol, unit: swap.unit });
-      const grams = actual?.grams ?? swap.grams;
       const usd = actual?.usd ?? (direction === "buy" ? swap.usdIn : swap.usdOut);
+      if (swap.recipient) {
+        // A gift's gold is the recipient's: it never enters this wallet's record or paperclip.
+        setPhase({ kind: "done", direction, signature, grams: swap.grams, usd, warning: null, recipient: swap.recipient });
+        await refreshHoldings();
+        return;
+      }
+      const grams = actual?.grams ?? swap.grams;
       const entry = { signature, mint: swap.mint, grams, usd, at: new Date().toISOString() };
       setLedger(direction === "buy" ? recordBuy(address, entry) : recordSell(address, entry));
-      setPhase({ kind: "done", direction, signature, grams, usd, warning: swap.warning });
+      setPhase({ kind: "done", direction, signature, grams, usd, warning: swap.warning, recipient: null });
       if (direction === "sell") setSellState(null);
       await refreshHoldings();
     },
@@ -357,7 +378,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
       }
       let request: Record<string, unknown>;
       if (direction === "buy") {
-        request = { wallet: address, direction, usd: buyUsd };
+        request = { wallet: address, direction, usd: buyUsd, ...(giftTo ? { recipient: giftTo } : {}) };
       } else {
         const row = sell ? sellRows.find((r) => r.mint === sell.mint) : undefined;
         if (!sell || !row) {
@@ -394,7 +415,7 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
       }
       await finish(direction, signature, swap);
     },
-    [demo, connectWallet, wallet, address, setVisible, buyUsd, sell, sellRows, openSell, connection, finish],
+    [demo, connectWallet, wallet, address, setVisible, buyUsd, giftTo, sell, sellRows, openSell, connection, finish],
   );
 
   const recheck = useCallback(async () => {
@@ -441,6 +462,9 @@ export function ShopProvider({ initial, children }: { initial: PickResponse | nu
     phase,
     busy,
     stepUsd,
+    walletAddress: address,
+    giftTo,
+    setGiftTo,
     buyUsd,
     setBuyUsd,
     balances: !demo && holdings ? { usdc: holdings.usdc, sol: holdings.sol } : null,

@@ -5,7 +5,8 @@
  * The quote says what should happen; this proves what the transaction would actually do. It is
  * refused unless:
  *   - the token spent drops by exactly the amount quoted, and nothing else is spent;
- *   - the token bought rises by at least the quote's minimum;
+ *   - the token bought rises by at least the quote's minimum, in the wallet or, for a gift, in an
+ *     account the recipient owns (and the wallet's own gold never goes down);
  *   - no other token the wallet holds goes down;
  *   - every token account keeps its owner, delegate and close authority;
  *   - the wallet stays a plain wallet (owned by the System Program) and spends at most a little SOL
@@ -27,7 +28,7 @@ import { UnsafeSwapError, SwapRejected } from "./swap";
 
 export const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 export const TOKEN_2022_PROGRAM = new PublicKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
-const ASSOCIATED_TOKEN_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xUJ25MPhNNWNRe8Wf");
+export const ASSOCIATED_TOKEN_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
 /** Network fee, priority fee (capped at 0.001 SOL) and one token account's deposit, with room to spare. */
 export const MAX_SOL_SPEND_LAMPORTS = 10_000_000;
@@ -39,6 +40,8 @@ export interface SimExpectation {
   inAmount: bigint;
   outMint: string;
   minOut: bigint;
+  /** For a gift: the wallet the gold goes to. */
+  recipient?: string;
 }
 
 /** One account's state, before or after. `null` when the account doesn't exist. */
@@ -101,9 +104,21 @@ export function checkBalanceChanges(
   const change = new Map<string, bigint>();
   const add = (mint: string, delta: bigint) => change.set(mint, (change.get(mint) ?? 0n) + delta);
 
+  let gifted = 0n;
   for (let i = 1; i < addresses.length; i++) {
     const before = pre[i] && isTokenProgram(pre[i]!.owner) ? decodeTokenAccount(pre[i]!.data) : null;
     const after = post[i] && isTokenProgram(post[i]!.owner) ? decodeTokenAccount(post[i]!.data) : null;
+    if (expect.recipient && (before ?? after)?.owner === expect.recipient) {
+      // The recipient's gold account: it must stay theirs, hold only the gold, and gain no delegate.
+      if (!after || after.owner !== expect.recipient || after.mint !== expect.outMint) {
+        throw new UnsafeSwapError(`The recipient's account ${addresses[i]} would change hands`);
+      }
+      if (after.delegate !== (before?.delegate ?? "none") || after.closeAuthority !== (before?.closeAuthority ?? "none")) {
+        throw new UnsafeSwapError(`The recipient's account ${addresses[i]} would get a new authority`);
+      }
+      gifted += after.amount - (before?.amount ?? 0n);
+      continue;
+    }
     if (before && before.owner !== wallet) continue; // not the user's account (cannot happen for listed ones)
     if (after) {
       if (after.owner !== wallet) throw new UnsafeSwapError(`Token account ${addresses[i]} would change owner`);
@@ -122,12 +137,13 @@ export function checkBalanceChanges(
   if (spent !== expect.inAmount) {
     throw new UnsafeSwapError(`Would spend ${spent} of ${expect.inMint}, quoted ${expect.inAmount}`);
   }
-  const received = change.get(expect.outMint) ?? 0n;
+  const received = expect.recipient ? gifted : (change.get(expect.outMint) ?? 0n);
   if (received < expect.minOut) {
-    throw new UnsafeSwapError(`Would receive ${received} of ${expect.outMint}, quoted at least ${expect.minOut}`);
+    const who = expect.recipient ? "The recipient would receive" : "Would receive";
+    throw new UnsafeSwapError(`${who} ${received} of ${expect.outMint}, quoted at least ${expect.minOut}`);
   }
   for (const [mint, delta] of change) {
-    if (mint !== expect.inMint && mint !== expect.outMint && delta < 0n) {
+    if (mint !== expect.inMint && (expect.recipient || mint !== expect.outMint) && delta < 0n) {
       throw new UnsafeSwapError(`Would take ${-delta} of ${mint}, which isn't part of the trade`);
     }
   }
@@ -135,6 +151,8 @@ export function checkBalanceChanges(
 
 /** Enough lamports for a network fee; below this the transaction can't even be tried. */
 const MIN_FEE_LAMPORTS = 10_000;
+/** The refundable deposit a new token account holds (165 bytes, rent-exempt), rounded up. */
+const ACCOUNT_DEPOSIT_LAMPORTS = 2_100_000;
 
 /**
  * What the wallet is missing for this trade, read from its accounts before any simulation, so an
@@ -166,6 +184,18 @@ export function fundsShortfall(
   const wallet = before[0];
   if (!wallet || wallet.lamports < MIN_FEE_LAMPORTS) {
     return new SwapRejected(409, "This wallet needs a little SOL for the network fee.");
+  }
+  if (expect.recipient) {
+    const hasAccount = before.some((info, i) => {
+      const token = info && i > 0 ? decodeTokenAccount(info.data) : null;
+      return token !== null && token.owner === expect.recipient && token.mint === expect.outMint;
+    });
+    if (!hasAccount && wallet.lamports < ACCOUNT_DEPOSIT_LAMPORTS + MIN_FEE_LAMPORTS) {
+      return new SwapRejected(
+        409,
+        "They've never held this gold, so your wallet opens a gold account for them, which needs about 0.0021 SOL. Add a little SOL and try again.",
+      );
+    }
   }
   return null;
 }
@@ -252,6 +282,11 @@ export async function simulateAndCheck(
   for (const mint of [expect.inMint, expect.outMint]) {
     for (const program of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) {
       tradeAccounts.push(associatedTokenAddress(wallet, new PublicKey(mint), program).toBase58());
+    }
+  }
+  if (expect.recipient) {
+    for (const program of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) {
+      tradeAccounts.push(associatedTokenAddress(new PublicKey(expect.recipient), new PublicKey(expect.outMint), program).toBase58());
     }
   }
   const addresses = accountsToWatch(owner, tradeAccounts, walletTokenAccounts, writableAccounts(tx, tables));

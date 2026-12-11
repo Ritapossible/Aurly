@@ -177,14 +177,15 @@ input is the policy file's facts about each issuer, each with a source link.
 | 2 | **"Which gold?"** | About 8 seconds: the count of tokens not priced like gold, then each real-looking token by name with its reason, then the survivor. Plays in full once per browser; the sign button never waits on it |
 | 3 | **Next in line** | Bars showing how far each rejected real-gold token is from passing |
 | 4 | **Buy** | An unsigned Jupiter transaction (USDC → the pick), checked and simulated; your wallet signs |
-| 5 | **Own it** | The paperclip fills to your grams, with what you paid and what it's worth now. **Sell back** returns it to USDC |
-| 6 | **What you're buying** | Issuer, mint with explorer link, gap to gold's price, and who can freeze the token |
-| 7 | **Save for a goal** | A ring (about 4 g), a chain (about 10 g), a one-ounce coin or any weight, shown as a chain of paperclips with what's left in today's money and the weeks it takes at $10 a week |
-| 8 | **Saving day** | A weekly reminder in your own calendar (`.ics`); nothing is bought without you |
-| 9 | **Progress cards** | At a quarter, half, three quarters and the whole goal: a card to share, grams only |
-| 10 | **Your currency** | Prices in naira, cedis, shillings, rupees and 15 more from CoinGecko's exchange rates, chosen from your browser's region. Buying stays in USDC |
-| 11 | **/proof** | The live log as a table, real mainnet trades in plain sentences with their status, and "Try to break it" |
-| 12 | **Install** | Add to Home Screen from the browser; shared links show a preview card on X, Telegram and Discord |
+| 5 | **Send it to someone** | Tick *Send it to someone else*, paste their wallet address, and the gold goes straight to them with the same checks. Their account is opened if they've never held it (about 0.002 SOL), and you get a link that shows them their gold |
+| 6 | **Own it** | The paperclip fills to your grams, with what you paid and what it's worth now. **Sell back** returns it to USDC |
+| 7 | **What you're buying** | Issuer, mint with explorer link, gap to gold's price, and who can freeze the token |
+| 8 | **Save for a goal** | A ring (about 4 g), a chain (about 10 g), a one-ounce coin or any weight, shown as a chain of paperclips with what's left in today's money and the weeks it takes at $10 a week |
+| 9 | **Saving day** | A weekly reminder in your own calendar (`.ics`); nothing is bought without you |
+| 10 | **Progress cards** | At a quarter, half, three quarters and the whole goal: a card to share, grams only |
+| 11 | **Your currency** | Prices in naira, cedis, shillings, rupees and 15 more from CoinGecko's exchange rates, chosen from your browser's region. Buying stays in USDC |
+| 12 | **/proof** | The live log as a table, real mainnet trades in plain sentences with their status, and "Try to break it" |
+| 13 | **Install** | Add to Home Screen from the browser; shared links show a preview card on X, Telegram and Discord |
 
 ## The pick
 
@@ -255,6 +256,9 @@ API, same response shape). `npm run verify` prints which one it used.
   the user's public key; the user's wallet signs and sends it to mainnet.
 - **Simulation:** every transaction is simulated on mainnet before it is returned, and its balance
   changes are compared with the quote.
+- **Gifts:** Jupiter's `destinationTokenAccount` sends the gold to the recipient's associated token
+  account; if it doesn't exist, a create-if-missing instruction paid by the buyer is added, and the
+  simulation checks the gold lands in an account the recipient owns.
 - **Balances:** Solana RPC (`getParsedTokenAccountsByOwner`, both token programs) for gold held,
   USDC, and SOL for fees.
 - **Proof:** `/proof` reads the status of each recorded transaction from RPC.

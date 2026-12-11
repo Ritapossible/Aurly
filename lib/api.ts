@@ -41,6 +41,8 @@ export interface SwapResponse {
   usdPerGram: number;
   /** A plain sentence when a sell would return noticeably less than gold's price; otherwise null. */
   warning: string | null;
+  /** For a gift, the wallet the gold goes to; null when it goes to the buyer. */
+  recipient: string | null;
 }
 
 export interface HoldingsResponse {

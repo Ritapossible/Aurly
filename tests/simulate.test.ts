@@ -157,3 +157,71 @@ describe("fundsShortfall", async () => {
     expect(fundsShortfall(owner, addrs, [sol(1e9), tokenAccount(USDC, 10_000_000n, { owner: thief }), null], expectBuy, "buy")?.status).toBe(409);
   });
 });
+
+describe("associated token accounts", () => {
+  it("derives the same account addresses the chain uses, from a recorded mainnet buy", async () => {
+    const { associatedTokenAddress } = await import("@/lib/simulate");
+    const { PublicKey } = await import("@solana/web3.js");
+    const recorded = (await import("./fixtures/xaut0-buy-tx.json")).default.result;
+    const keys = recorded.transaction.message.accountKeys.map((k: { pubkey: string }) => k.pubkey);
+    for (const balance of recorded.meta.postTokenBalances) {
+      const derived = associatedTokenAddress(new PublicKey(balance.owner), new PublicKey(balance.mint), new PublicKey(balance.programId));
+      if (balance.owner === keys[0]) expect(derived.toBase58()).toBe(keys[balance.accountIndex]);
+    }
+  });
+});
+
+describe("gifts", async () => {
+  const { fundsShortfall } = await import("@/lib/simulate");
+  const friend = Keypair.generate().publicKey;
+  const giftAddresses = [wallet.toBase58(), "usdcAta", "goldAta", "friendGold"];
+  const gift = { ...expectation, recipient: friend.toBase58() };
+  const giftPre = [walletAccount(50_000_000), tokenAccount(USDC, 25_000_000n), null, null];
+  const giftPost = () => [walletAccount(47_900_000), tokenAccount(USDC, 15_000_000n), null, tokenAccount(GOLD, 2_600n, { owner: friend })];
+  const runGift = (post: Array<RawAccount | null>, before = giftPre) =>
+    checkBalanceChanges(wallet.toBase58(), giftAddresses, before, post, gift);
+
+  it("accepts gold landing in a new account the recipient owns", () => {
+    expect(() => runGift(giftPost())).not.toThrow();
+  });
+
+  it("counts only what the recipient gains when they already hold gold", () => {
+    const before = [...giftPre];
+    before[3] = tokenAccount(GOLD, 1_000_000n, { owner: friend });
+    const post = giftPost();
+    post[3] = tokenAccount(GOLD, 1_000_000n + 2_600n, { owner: friend });
+    expect(() => runGift(post, before)).not.toThrow();
+    post[3] = tokenAccount(GOLD, 1_000_000n + 2_499n, { owner: friend });
+    expect(() => runGift(post, before)).toThrow(/recipient would receive/);
+  });
+
+  it("refuses a gift whose gold lands in the buyer's own wallet instead", () => {
+    const post = giftPost();
+    post[2] = tokenAccount(GOLD, 2_600n);
+    post[3] = null;
+    expect(() => runGift(post)).toThrow(/recipient would receive 0/);
+  });
+
+  it("refuses a gift that gives anyone a hold over the recipient's gold", () => {
+    const post = giftPost();
+    post[3] = tokenAccount(GOLD, 2_600n, { owner: friend, delegate: thief });
+    expect(() => runGift(post)).toThrow(/new authority/);
+  });
+
+  it("refuses a gift that also takes the buyer's own gold", () => {
+    const before = [...giftPre];
+    before[2] = tokenAccount(GOLD, 5_000n);
+    const post = giftPost();
+    post[2] = tokenAccount(GOLD, 4_000n);
+    expect(() => runGift(post, before)).toThrow(/isn't part of the trade/);
+  });
+
+  it("asks for a little SOL when the recipient's gold account has to be opened", () => {
+    const sol = (lamports: number): RawAccount => ({ lamports, owner: SystemProgram.programId.toBase58(), data: Buffer.alloc(0) });
+    const usdc = tokenAccount(USDC, 10_000_000n);
+    expect(fundsShortfall(wallet.toBase58(), giftAddresses, [sol(1_000_000), usdc, null, null], gift, "buy")?.message).toMatch(/0\.0021 SOL/);
+    expect(fundsShortfall(wallet.toBase58(), giftAddresses, [sol(5_000_000), usdc, null, null], gift, "buy")).toBeNull();
+    const held = tokenAccount(GOLD, 1n, { owner: friend });
+    expect(fundsShortfall(wallet.toBase58(), giftAddresses, [sol(1_000_000), usdc, null, held], gift, "buy")).toBeNull();
+  });
+});

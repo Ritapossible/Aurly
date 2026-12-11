@@ -100,10 +100,16 @@ export async function getTokenDecimals(mint: string): Promise<number | null> {
 }
 
 /** An exact-in quote. Throws NotTradableError when Jupiter has no route. */
-export async function getQuote(inputMint: string, outputMint: string, amount: bigint): Promise<JupiterQuote> {
+export async function getQuote(
+  inputMint: string,
+  outputMint: string,
+  amount: bigint,
+  options: { maxAccounts?: number } = {},
+): Promise<JupiterQuote> {
   const url =
     `${jupiterHost()}${SWAP_PATH}/quote?inputMint=${inputMint}&outputMint=${outputMint}` +
-    `&amount=${amount.toString()}&slippageBps=${SLIPPAGE_BPS}&restrictIntermediateTokens=true`;
+    `&amount=${amount.toString()}&slippageBps=${SLIPPAGE_BPS}&restrictIntermediateTokens=true` +
+    (options.maxAccounts ? `&maxAccounts=${options.maxAccounts}` : "");
   try {
     const quote = await fetchJson<JupiterQuote & { error?: string }>(url, { headers: jupiterHeaders() });
     if (quote.error || !quote.outAmount) throw new NotTradableError(outputMint, quote.error ?? "No route");
@@ -117,14 +123,22 @@ export async function getQuote(inputMint: string, outputMint: string, amount: bi
   }
 }
 
-/** An unsigned swap transaction for the user's wallet to sign. The server never signs. */
-export async function buildSwapTransaction(quote: JupiterQuote, userPublicKey: string): Promise<SwapTransaction> {
+/**
+ * An unsigned swap transaction for the user's wallet to sign. The server never signs.
+ * `destinationTokenAccount` sends the output to that (existing) token account instead: a gift.
+ */
+export async function buildSwapTransaction(
+  quote: JupiterQuote,
+  userPublicKey: string,
+  destinationTokenAccount?: string,
+): Promise<SwapTransaction> {
   return fetchJson<SwapTransaction>(`${jupiterHost()}${SWAP_PATH}/swap`, {
     method: "POST",
     headers: jupiterHeaders(),
     body: {
       quoteResponse: quote,
       userPublicKey,
+      ...(destinationTokenAccount ? { destinationTokenAccount } : {}),
       dynamicComputeUnitLimit: true,
       dynamicSlippage: false,
       prioritizationFeeLamports: {

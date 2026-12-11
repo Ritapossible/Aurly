@@ -49,6 +49,16 @@ refused with 409):
 ```
 `usd` must be 1–500.
 
+Gift (the same buy, with the gold sent to another wallet):
+```json
+{ "wallet": "<buyer>", "direction": "buy", "usd": 10, "recipient": "<their base58 address>" }
+```
+`recipient` must be a regular wallet (not a program, token account or smart wallet) and not the
+buyer's own. If they have never held the pick, the transaction also opens their gold account,
+paid by the buyer (about 0.0021 SOL, refused with 409 if the buyer has less). The simulation checks
+that the recipient's own account receives at least the quote's minimum and the buyer's gold doesn't
+move. Only buys take a recipient.
+
 Sell (any allocated-gold mint in `data/gold-policy.json`, so holdings stay sellable if the pick
 changes):
 ```json
@@ -73,6 +83,7 @@ interface SwapResponse {
   maxCost: number;               // the same at the worst fill the transaction accepts
   usdPerGram: number;
   warning: string | null;        // sell only: a sentence when it returns noticeably less than gold
+  recipient: string | null;      // a gift's recipient; null when the gold goes to the buyer
 }
 ```
 

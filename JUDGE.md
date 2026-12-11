@@ -72,7 +72,7 @@ ranking is idle and the page says so.
 - **9 Dec:** the shop: pick engine, verify script, Jupiter swap, /proof, hardened backend, CI.
 - **8 Dec:** pitch, plan, research, decisions.
 
-155 tests. Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
+173 tests. Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Limits, stated plainly
 

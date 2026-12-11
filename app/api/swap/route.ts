@@ -9,6 +9,7 @@ import { BUSY_MESSAGE, isRateLimited } from "@/lib/http";
 import { fail, routeLimiter } from "@/lib/route";
 import { prepareSwap, SwapRejected, UnsafeSwapError } from "@/lib/swap";
 import { simulateAndCheck } from "@/lib/simulate";
+import { buildGift } from "@/lib/gift";
 import { rpc, tokenDecimals } from "@/lib/solana";
 import type { SwapResponse } from "@/lib/api";
 
@@ -36,7 +37,10 @@ export async function POST(request: NextRequest) {
     const swap = await prepareSwap(body, {
       pick: pickForTrade,
       quote: getQuote,
-      build: buildSwapTransaction,
+      build: (quote, user, recipient) =>
+        recipient
+          ? buildGift(quote, user, recipient, { connection: rpc(), build: buildSwapTransaction })
+          : buildSwapTransaction(quote, user),
       decimals: (mint) => tokenDecimals(mint, getTokenDecimals),
       simulate: (base64, wallet, expect, direction) => simulateAndCheck(rpc(), base64, wallet, expect, direction),
     });

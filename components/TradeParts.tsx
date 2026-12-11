@@ -1,6 +1,7 @@
 "use client";
 
 /** Trade status and the sell form, shared by the app screen. */
+import { useState } from "react";
 import { formatPercent } from "@/lib/pick/copy";
 import { formatGrams } from "@/lib/goals";
 import { explorerTx } from "@/lib/explorer";
@@ -37,6 +38,7 @@ export function PhaseNote({ phase }: { phase: Phase }) {
     );
   }
   if (phase.kind !== "done") return null;
+  if (phase.recipient) return <GiftSent phase={phase} recipient={phase.recipient} />;
   const verb = phase.direction === "buy" ? "Bought" : "Sold";
   return (
     <p className="note note-success" role="status">
@@ -47,6 +49,35 @@ export function PhaseNote({ phase }: { phase: Phase }) {
       {phase.warning && <span className="note-warning"> {phase.warning}</span>}
     </p>
   );
+}
+
+/** A gift landed: say where, and offer a link the recipient can open to see their gold. */
+function GiftSent({ phase, recipient }: { phase: Extract<Phase, { kind: "done" }>; recipient: string }) {
+  const { money } = useShop();
+  const [copied, setCopied] = useState(false);
+  const link = `/app?wallet=${recipient}`;
+  const copy = () => {
+    void navigator.clipboard
+      ?.writeText(`${window.location.origin}${link}`)
+      .then(() => setCopied(true))
+      .catch(() => setCopied(false));
+  };
+  return (
+    <p className="note note-success" role="status">
+      Sent about {formatGrams(phase.grams)} of gold to {shortAddress(recipient)} for {money(phase.usd)}.{" "}
+      <a href={explorerTx(phase.signature)} target="_blank" rel="noreferrer">
+        View transaction
+      </a>{" "}
+      · <a href={link}>See their gold</a> ·{" "}
+      <button type="button" className="link-button" onClick={copy}>
+        {copied ? "Link copied" : "Copy link to send them"}
+      </button>
+    </p>
+  );
+}
+
+export function shortAddress(address: string): string {
+  return `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
 
 const FRACTION_LABEL: Record<(typeof SELL_FRACTIONS)[number], string> = { 0.25: "25%", 0.5: "50%", 1: "All" };
