@@ -6,7 +6,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 - Live site: https://aurly.vercel.app
 - Proof page: https://aurly.vercel.app/proof
 - Code: https://github.com/Ritapossible/Aurly
-- Video: _add the link once recorded_
+- Video: https://x.com/RitaCryptoTips/status/2132356658223280565 (2:18)
 - Superteam Earn form also asks for: team members' X handles (required) and optional feedback on
   building with CoinGecko API.
 
@@ -24,7 +24,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
    That wallet is already public through /proof.
 5. Check https://aurly.vercel.app/app?demo=1 (the example saver) and press "Run these against the
    live server" on /proof; both should work on the live site.
-6. Record the video (script below), upload it (YouTube unlisted or Loom), and add the link above
+6. ~~Record the video and add the link above~~ Done: https://x.com/RitaCryptoTips/status/2132356658223280565
    and to the README.
 7. Paste a link to the share image into https://www.opengraph.xyz to check the preview.
 8. Run `curl https://aurly.vercel.app/api/actions/buy` and check that the card names the live
@@ -81,7 +81,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > checks and simulation. The weekly saving-day reminder links to Aurly's own buy page with $10
 > preselected, so saving is one tap from the calendar, still signed in the user's wallet.
 
-**Links:** live site, proof page, GitHub, judge guide (https://github.com/Ritapossible/Aurly/blob/main/JUDGE.md), roadmap (https://github.com/Ritapossible/Aurly/blob/main/docs/ROADMAP.md), video (above).
+**Links:** live site, proof page, GitHub, judge guide (https://github.com/Ritapossible/Aurly/blob/main/JUDGE.md), roadmap (https://github.com/Ritapossible/Aurly/blob/main/docs/ROADMAP.md), video (https://x.com/RitaCryptoTips/status/2132356658223280565).
 
 ## Post on X
 

@@ -35,7 +35,7 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 | | |
 | --- | --- |
 | **Website** | [aurly.vercel.app](https://aurly.vercel.app) · [Try without a wallet](https://aurly.vercel.app/app?demo=1) |
-| **Demo video** | _link added at submission_ (under 3 minutes) |
+| **Demo video** | [Watch on X](https://x.com/RitaCryptoTips/status/2132356658223280565) (2:18) |
 | **Proof** | [aurly.vercel.app/proof](https://aurly.vercel.app/proof): every trade on Solana, and live refusals |
 | **For judges** | [JUDGE.md](JUDGE.md): four claims, each proved by a link, plus Aurly's limits |
 | **Roadmap** | [docs/ROADMAP.md](docs/ROADMAP.md) |

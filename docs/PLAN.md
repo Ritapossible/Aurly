@@ -45,7 +45,7 @@ Build window ends **15 Dec 2026, 23:59 UTC**. Track: **Consumer Apps**. Tick box
 ### Day 6, Sun 14 Dec: README and video
 - [x] README sections: setup, `env.example`, "For judges: check it in 5 minutes", "How CoinGecko
       API is used", "How Solana is used", the pick policy, "the ranking is idle today", the field.
-- [ ] Demo video under 3 minutes, viewable by anyone with the link.
+- [x] Demo video under 3 minutes, viewable by anyone with the link.
 
 ### Day 7, Mon 15 Dec: rehearse and submit
 - [ ] Give the README alone to a fresh AI agent, twice; fix whatever it trips on.
@@ -67,7 +67,7 @@ Build window ends **15 Dec 2026, 23:59 UTC**. Track: **Consumer Apps**. Tick box
 - [x] Uses Solana (wallet connection, transactions, onchain data).
 - [ ] Public GitHub repo with setup steps, `.env.example` (no real keys), "How CoinGecko API is
       used", "How Solana is used".
-- [ ] Demo video under 3 minutes, viewable by anyone with the link.
+- [x] Demo video under 3 minutes, viewable by anyone with the link.
 - [x] "Data by CoinGecko API" wherever the data appears.
 - [ ] Post on X tagging @coingecko_api and @superteam.
 - [ ] Submitted through the hackathon listing on Superteam Earn.
