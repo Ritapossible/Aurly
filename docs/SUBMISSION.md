@@ -46,8 +46,8 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > Aurly answers that before every purchase. It takes every Solana token called gold from
 > CoinGecko, checks its price against gold's, its issuer against CoinGecko's gold markets, its
 > structure against a sourced policy file, and its depth with a $10 round trip quoted
-> by Jupiter. It shows every rejection in plain words, then buys the survivor with USDC, $10 at a
-> time. A paperclip weighs about a gram, so the paperclip on screen fills as you buy.
+> by Jupiter. It shows every rejection in plain words, then buys the survivor with USDC, from $1, a few
+> dollars at a time. A paperclip weighs about a gram, so the paperclip on screen fills as you buy.
 >
 > People don't want to buy gold once; they want to save. So Aurly saves toward something real:
 > a ring (about 4 g), a chain, a one-ounce coin. The goal shows as a chain of paperclips, priced
@@ -59,7 +59,10 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > test-runs it on Solana to confirm it moves exactly what was quoted, and your own wallet signs it. You can sell back to USDC at any time.
 >
 > The pick is deterministic, with no AI in it. `npm run verify` prints the same log in a terminal
-> with no wallet and no key, and /proof shows it live next to real mainnet trades.
+> with no wallet and no key, and /proof shows it live next to real $1 mainnet trades made through
+> Aurly (a buy, a partial sell, a sell of the rest, a gift). No wallet? /proof#test-run runs the
+> real buy path on mainnet for a public wallet and simulates it: nothing is signed or sent. Agents
+> can call the same test at /api/test-run.
 
 **How it uses CoinGecko API:**
 
@@ -88,13 +91,13 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 > Dozens of Solana tokens are called "gold". Which one is real?
 >
 > I built Aurly: it checks every one with @coingecko_api data (price, issuer, structure, depth),
-> shows why each was rejected, then lets you buy the real one $10 at a time.
+> shows why each was rejected, then lets you buy the real one, from $1.
 >
 > A paperclip weighs a gram. Fill yours 📎
 >
 > https://aurly.vercel.app
 >
-> Buy $10 in your own wallet: https://aurly.vercel.app/buy?amount=10
+> No wallet? Run a test buy on mainnet: https://aurly.vercel.app/proof#test-run
 >
 > Built for Long Tail by @coingecko_api × @SuperteamEarn #Solana
 
