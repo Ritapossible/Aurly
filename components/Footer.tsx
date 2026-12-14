@@ -24,7 +24,7 @@ export function Footer() {
         <div>
           <p className="footer-heading">Proof</p>
           <Link href="/proof">Live log and trades</Link>
-          <a href={`${REPO}#for-judges-check-it-in-5-minutes`} target="_blank" rel="noreferrer">
+          <a href={`${REPO}#for-judges-check-it-in-3-minutes`} target="_blank" rel="noreferrer">
             Check it yourself
           </a>
         </div>
