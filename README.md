@@ -69,6 +69,22 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 
 ## How it works
 
+```mermaid
+flowchart LR
+    U(["You"]) -->|"1. choose an amount"| A
+    CG[("CoinGecko API")] -->|"2. every token called gold,<br/>gold's price, pools"| A
+    subgraph A["Aurly server: no money, no keys"]
+        PK["The check<br/>picks the real gold"] --> SW["The swap<br/>price guard and checks"]
+    end
+    SW <-->|"3. quote and transaction"| J[("Jupiter")]
+    SW -->|"4. simulate on mainnet"| S[("Solana")]
+    SW -->|"5. unsigned transaction"| WL["Your wallet<br/>Phantom, Solflare, Backpack"]
+    WL -->|"6. you sign and send"| S
+    S -->|"7. gold in your wallet"| U
+```
+
+No wallet? `/proof#test-run` runs steps 1 to 4 for a public wallet and stops before anything is signed.
+
 ### 1. The check: which gold is real?
 
 Runs before every purchase, with no AI in it: the same inputs always give the same pick.
@@ -120,7 +136,7 @@ actually arrived, not the quote.
 ```mermaid
 flowchart LR
     G["Pick a goal<br/>ring 4 g · chain 10 g · coin 31 g"] --> D["Weekly saving day<br/>in your own calendar"]
-    D --> B["Buy $10<br/>the check runs again"]
+    D --> B["Buy a few dollars<br/>the check runs again"]
     B --> F["Chain of paperclips fills<br/>priced in your currency"]
     F --> M["Milestone card to share<br/>grams only, never the wallet"]
     M --> D
