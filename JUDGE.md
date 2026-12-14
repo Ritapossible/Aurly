@@ -54,7 +54,7 @@ with $10 preselected.
 | Priced like gold | CoinGecko `/rwas/markets?ids=gold`, `/onchain/.../tokens/multi` | its price is more than 2% from gold's |
 | Real issuer | CoinGecko `/rwas/gold/tickers` (Analyst plan) | no gold market behind it |
 | Structure | `data/gold-policy.json`, every entry sourced to the issuer (Tether Gold: "one fine troy ounce of gold on a gold bar that meets the LBMA's Good Delivery standard", [FAQ](https://gold.tether.to/faq)) | it is a fund share, or carries a yield programme |
-| Depth | CoinGecko pool reserves, then a real $10 round trip through Jupiter | under $100,000 of liquidity, or $10 in or out costs over 1% |
+| Depth | CoinGecko pool reserves, then a $10 round trip quoted by Jupiter (a quote, no trade) | under $100,000 of liquidity, or $10 in or out costs over 1% |
 
 Price and depth are measured live; only what a token *is* comes from the sourced policy file.
 Nothing names the winner in code: every input above is fetched again on each run, except what a

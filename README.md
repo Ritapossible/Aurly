@@ -25,6 +25,8 @@ gold on a gold bar that meets the LBMA's Good Delivery standard"
 ([Tether Gold FAQ](https://gold.tether.to/faq)): the London Bullion Market Association's rule for what counts as a
 bar in the wholesale gold market.
 
+Aurly was built from scratch during the hackathon, from 8 December 2026.
+
 Aurly holds nothing: the server builds an unsigned transaction, checks it, test-runs it on Solana,
 and your own wallet signs it.
 
@@ -95,13 +97,13 @@ sequenceDiagram
     participant A as Aurly server
     participant J as Jupiter
     participant S as Solana
-    U->>A: Buy $10 of gold
+    U->>A: Buy gold ($1 to $500)
     A->>A: Run the check (pick under 2 minutes old)
     A->>J: Quote and build the swap, USDC to the pick
     A->>A: Check the quote: right tokens, amount, 0.5% slippage, worst fill at most 1% over gold
     A->>S: Simulate the unsigned transaction
     S-->>A: Balance changes
-    A->>A: Exactly $10 out, at least the quoted gold in, nothing else touched
+    A->>A: Exactly that USDC out, at least the quoted gold in, nothing else touched
     A-->>U: Unsigned transaction and the figures
     U->>S: Your wallet signs and sends
     S-->>U: Confirmed: the paperclip fills
@@ -281,7 +283,9 @@ API, same response shape). `npm run verify` prints which one it used.
 ## Onchain evidence
 
 Real Solana mainnet trades made through the live server on 14 Dec 2026, from a new wallet funded
-with 1.5 USDC and 0.012 SOL. Each was built by `/api/swap`, test-run on Solana by the server,
+with 1.5 USDC and 0.012 SOL. They are $1 trades (Aurly's minimum), sent through the same path as
+any amount from $1 to $500; no $10 trade has been made. Where this README says $10, it means the
+default amount or the depth check's quote, not a trade. Each was built by `/api/swap`, test-run on Solana by the server,
 signed by the wallet and confirmed. All four are listed with their live status on
 [/proof](https://aurly.vercel.app/proof), recorded with `npm run proof:add` from what the chain
 shows.

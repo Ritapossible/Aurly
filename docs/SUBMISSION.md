@@ -45,8 +45,8 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 >
 > Aurly answers that before every purchase. It takes every Solana token called gold from
 > CoinGecko, checks its price against gold's, its issuer against CoinGecko's gold markets, its
-> structure against a sourced policy file, and its depth with a real $10 round trip through
-> Jupiter. It shows every rejection in plain words, then buys the survivor with USDC, $10 at a
+> structure against a sourced policy file, and its depth with a $10 round trip quoted
+> by Jupiter. It shows every rejection in plain words, then buys the survivor with USDC, $10 at a
 > time. A paperclip weighs about a gram, so the paperclip on screen fills as you buy.
 >
 > People don't want to buy gold once; they want to save. So Aurly saves toward something real:
