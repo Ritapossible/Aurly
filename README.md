@@ -49,8 +49,8 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 | --- | --- |
 | ![Aurly home: "Real gold, one paperclip at a time." with gold's live price from CoinGecko](docs/screenshots/1-home.png) | ![Which gold? 45 Solana tokens call themselves gold, one passes, with the rule each one failed](docs/screenshots/2-which-gold.png) |
 | **Home.** Gold's live price from CoinGecko in the top bar; a paperclip is about a gram. | **Which gold?** Every Solana token called gold, the rule each one failed, and the one that passed. |
-| ![The app with the sample wallet: buy $10, about 0.084 g of Tether Gold, cost over gold, and the sample saver's paperclip](docs/screenshots/3-app.png) | ![/proof: four real mainnet trades, a buy, two sells and a gift, each confirmed on Solana](docs/screenshots/4-proof-trades.png) |
-| **The app** (sample wallet). Live quote, cost over gold, and an optional gift to another wallet. | **Proof.** Real mainnet trades with their live status; see [Onchain evidence](#onchain-evidence). |
+| ![Try a buy without a wallet: a $10 test gift run on mainnet, with the pick, quote, price guard, transaction checks and simulation all passing, and nothing signed or sent](docs/screenshots/3-test-run.png) | ![/proof: four real mainnet trades, a buy, two sells and a gift, each confirmed on Solana](docs/screenshots/4-proof-trades.png) |
+| **Test run, no wallet.** The real buy path on mainnet for a public wallet: pick, quote, price guard, checks, simulation. Nothing signed or sent. | **Proof.** Real mainnet trades with their live status; see [Onchain evidence](#onchain-evidence). |
 
 ## Contents
 
