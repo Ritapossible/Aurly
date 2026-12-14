@@ -96,7 +96,10 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
   same prepareSwap path as /api/swap; "Buy in one tap" tool beside the goals.
 - 2026-12-10: dial.to removed everywhere (Dialect shut it down; Phantom dropped Blinks). The calendar
   reminder links to Aurly's own /buy?amount=10, which opens /app with $10 preselected. Judges buy in /app.
-- Next: real $10 buys into /proof, video, X post, submit by 15 Dec 23:59 UTC.
+- 2026-12-14: real mainnet trades on /proof from a $1.50 test wallet: $1 buy, sell half, sell the rest,
+  $1 gift to a second wallet. `proof:add` records gifts (recipient shown on /proof). $1 trades are
+  the proof; no $10 buy planned.
+- Next: video, X post, submit by 15 Dec 23:59 UTC.
 
 ## Working conventions
 - **Rita is the only contributor.** Every commit is authored and committed as

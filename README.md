@@ -34,7 +34,7 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 | --- | --- |
 | **Website** | [aurly.vercel.app](https://aurly.vercel.app) · [Try without a wallet](https://aurly.vercel.app/app?demo=1) |
 | **Proof** | [aurly.vercel.app/proof](https://aurly.vercel.app/proof): every trade on Solana, and live refusals |
-| **For judges** | [JUDGE.md](JUDGE.md): three claims, each proved by a link, plus Aurly's limits |
+| **For judges** | [JUDGE.md](JUDGE.md): four claims, each proved by a link, plus Aurly's limits |
 | **Roadmap** | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | **Public API** | [`/api/pick`](https://aurly.vercel.app/api/pick): the pick and every rejection, readable from any site |
 | **Licence** | [MIT](LICENSE) |
@@ -276,7 +276,7 @@ API, same response shape). `npm run verify` prints which one it used.
 | **Content-Security-Policy** | In production, scripts, styles and fonts load only from Aurly itself; no framing |
 | **Stale data** | If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes, marked as such). Trades need a pick under 2 minutes old |
 | **Rate limits** | Per client on `/api/swap` (20/min), `/api/quote/sell` (30/min), `/api/holdings` and `/api/fx` (60/min) and `/share/card` (30/min), keyed on the address the host sets (`x-real-ip`), never on one the caller can write. Shared across server instances when Upstash Redis is configured, else per instance |
-| **Proof can't overclaim** | `proof:add` records what the chain shows the signer's balances did, and refuses failed or non-USDC transactions |
+| **Proof can't overclaim** | `proof:add` records what the chain shows the signer's balances did (for a gift, the signer's USDC and the one other wallet that received the gold), and refuses failed or non-USDC transactions |
 
 ## How Aurly makes money
 

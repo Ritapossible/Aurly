@@ -213,6 +213,9 @@ function formatDate(iso: string): string {
 function tradeSentence(t: ProofFile["transactions"][number]): string {
   const name = goldPolicy.tokens.find((entry) => entry.mint === t.mint || entry.symbol === t.symbol)?.name ?? t.symbol ?? "gold";
   const grams = t.grams >= 1 ? t.grams.toFixed(2) : t.grams.toFixed(3);
+  if (t.type === "buy" && t.recipient) {
+    return `Sent ${grams} g of ${name} as a gift to ${t.recipient.slice(0, 4)}…${t.recipient.slice(-4)}, paid ${formatUsd(t.usd)}`;
+  }
   return t.type === "buy"
     ? `Bought ${grams} g of ${name} for ${formatUsd(t.usd)}`
     : `Sold ${grams} g of ${name} back for ${formatUsd(t.usd)}`;

@@ -17,6 +17,8 @@ export interface ProofTx {
   mint?: string;
   symbol?: string;
   note?: string;
+  /** For a gift: the wallet the gold was sent to. The signer paid; this wallet received the gold. */
+  recipient?: string;
 }
 
 export interface ProofFile {
@@ -98,6 +100,7 @@ export function summarizeTransaction(
   const moved = options.gold
     .map((g) => ({ g, ...ownerDelta(tx, payer, g.mint) }))
     .filter((x) => x.delta !== 0n && x.decimals !== null);
+  if (moved.length === 0) return summarizeGift(tx, payer, signature, options);
   if (moved.length !== 1) {
     throw new ProofError(
       moved.length === 0 ? "No allocated gold moved in the signer's wallet." : "More than one gold token moved.",
@@ -126,6 +129,53 @@ export function summarizeTransaction(
     date: new Date((tx.blockTime ?? 0) * 1000).toISOString(),
     mint: gold.g.mint,
     symbol: gold.g.symbol,
+  };
+}
+
+/**
+ * A gift: the signer's stablecoin paid for gold that landed in one other wallet. Exactly one owner
+ * other than the signer may gain gold (the pools a route passes through only give it out).
+ */
+function summarizeGift(
+  tx: ParsedTxLike,
+  payer: string,
+  signature: string,
+  options: { gold: GoldMint[]; stableMints: string[] },
+): ProofTx {
+  const gains: { g: GoldMint; owner: string; delta: bigint; decimals: number }[] = [];
+  for (const g of options.gold) {
+    const owners = new Set(
+      [...(tx.meta?.preTokenBalances ?? []), ...(tx.meta?.postTokenBalances ?? [])]
+        .filter((b) => b.mint === g.mint && b.owner && b.owner !== payer)
+        .map((b) => b.owner!),
+    );
+    for (const owner of owners) {
+      const { delta, decimals } = ownerDelta(tx, owner, g.mint);
+      if (delta > 0n && decimals !== null) gains.push({ g, owner, delta, decimals });
+    }
+  }
+  if (gains.length !== 1) {
+    throw new ProofError(
+      gains.length === 0 ? "No allocated gold moved in the signer's wallet." : "Gold arrived in more than one other wallet.",
+    );
+  }
+  const gift = gains[0]!;
+  let usd = 0;
+  for (const mint of options.stableMints) {
+    const { delta, decimals } = ownerDelta(tx, payer, mint);
+    if (delta > 0n) throw new ProofError("The signer received stablecoin, so this isn't a gift.");
+    usd += fromBaseUnits(-delta, decimals ?? USDC_DECIMALS);
+  }
+  if (usd === 0) throw new ProofError("No stablecoin moved in the signer's wallet.");
+  return {
+    signature,
+    type: "buy",
+    usd: Math.round(usd * 1e6) / 1e6,
+    grams: fromBaseUnits(gift.delta, gift.decimals) * gramsPerUnit(gift.g.unit),
+    date: new Date((tx.blockTime ?? 0) * 1000).toISOString(),
+    mint: gift.g.mint,
+    symbol: gift.g.symbol,
+    recipient: gift.owner,
   };
 }
 

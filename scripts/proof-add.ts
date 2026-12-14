@@ -40,9 +40,8 @@ async function main() {
   const note = arg("--note");
   if (note) entry.note = note;
 
-  console.log(
-    `${entry.type === "buy" ? "Bought" : "Sold"} ${entry.grams.toFixed(4)} g of ${entry.symbol} for ${formatUsd(entry.usd)} on ${entry.date}`,
-  );
+  const verb = entry.recipient ? `Gifted (to ${entry.recipient})` : entry.type === "buy" ? "Bought" : "Sold";
+  console.log(`${verb} ${entry.grams.toFixed(4)} g of ${entry.symbol} for ${formatUsd(entry.usd)} on ${entry.date}`);
   if (process.argv.includes("--dry-run")) return;
 
   const file = JSON.parse(readFileSync(FILE, "utf8")) as ProofFile;

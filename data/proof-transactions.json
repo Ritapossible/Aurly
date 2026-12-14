@@ -1,4 +1,46 @@
 {
   "$comment": "Real mainnet transactions made through Aurly, shown on /proof with their live status. Add each demo buy and sell after it confirms.",
-  "transactions": []
+  "transactions": [
+    {
+      "signature": "4bVTXgcGj2SepLAytRNPGrFX9kdcA5U7WGBV6WpsfeJJ4gZYPXnWPZBD27gVVTBi68UG2mzLCpYNxtreDm3RDCuT",
+      "type": "buy",
+      "usd": 1,
+      "grams": 0.0083357317824,
+      "date": "2026-12-14T00:24:01.000Z",
+      "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+      "symbol": "XAUt0",
+      "note": "first buy from a new wallet"
+    },
+    {
+      "signature": "26mFJke76d7kPqm44rWKY43n9YPy2o7hjuQGDu7ZX4nFGeV9FU7DXpQbmY1R2CShVkRkow9CcS5YJfLz6LgJTHP9",
+      "type": "sell",
+      "usd": 0.498427,
+      "grams": 0.0041678658912,
+      "date": "2026-12-14T00:24:20.000Z",
+      "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+      "symbol": "XAUt0",
+      "note": "half of it, a partial sell"
+    },
+    {
+      "signature": "GnTmd3wBaseeUYcy1t3DH7N7wmTCFhsZPRwD4ooicA47DBBxSepCKtbd9RtgSo2XgmVoHPoWXyzF9kwPrTZkgUr",
+      "type": "sell",
+      "usd": 0.498117,
+      "grams": 0.0041678658912,
+      "date": "2026-12-14T00:28:14.000Z",
+      "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+      "symbol": "XAUt0",
+      "note": "the rest"
+    },
+    {
+      "signature": "4B8vn2qrNW69nmmbT6zj3Tc2kYKZ4kU7ouoLr1KEoDQAbGJDXVvNwx8yULNUJcWNzqBrf6bkBG4uPUbmgYAbpnQe",
+      "type": "buy",
+      "usd": 1,
+      "grams": 0.0083357317824,
+      "date": "2026-12-14T00:28:23.000Z",
+      "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+      "symbol": "XAUt0",
+      "recipient": "DaqVtY7fVd8QjMH3MhkbcSbEtt4UTRqSUELSk4SA4yTo",
+      "note": "gold sent to a second wallet"
+    }
+  ]
 }

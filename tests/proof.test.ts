@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/xaut0-buy-tx.json";
+import giftFixture from "./fixtures/xaut0-gift-tx.json";
 import { ProofError, summarizeTransaction, upsertProof, type ParsedTxLike } from "@/lib/proof";
 
 const XAUT0 = "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P";
@@ -34,6 +35,38 @@ describe("summarizeTransaction (real mainnet XAUt0 buy)", () => {
   it("refuses a failed transaction", () => {
     const failed = { ...tx, meta: { ...tx.meta!, err: { InstructionError: [2, "Custom"] } } };
     expect(() => summarizeTransaction(failed, { gold, stableMints: [USDT] })).toThrow("failed onchain");
+  });
+});
+
+describe("summarizeTransaction (real mainnet XAUt0 gift)", () => {
+  const gift = giftFixture.result as unknown as ParsedTxLike;
+  const RECIPIENT = "DaqVtY7fVd8QjMH3MhkbcSbEtt4UTRqSUELSk4SA4yTo";
+
+  it("records the signer's USDC paid and the gold that landed in the other wallet", () => {
+    const entry = summarizeTransaction(gift, { gold, stableMints: [USDC] });
+    expect(entry.type).toBe("buy");
+    expect(entry.recipient).toBe(RECIPIENT);
+    expect(entry.usd).toBeCloseTo(1, 6);
+    // 268 base units at 6 decimals = 0.000268 oz.
+    expect(entry.grams).toBeCloseTo(0.000268 * 31.1034768, 9);
+  });
+
+  it("refuses when the signer's stablecoin didn't move", () => {
+    expect(() => summarizeTransaction(gift, { gold, stableMints: [USDT] })).toThrow("No stablecoin moved");
+  });
+
+  it("refuses when gold reached more than one other wallet", () => {
+    const meta = gift.meta!;
+    const extra = (meta.postTokenBalances ?? []).find((b) => b.owner === RECIPIENT)!;
+    const doubled = {
+      ...gift,
+      meta: { ...meta, postTokenBalances: [...(meta.postTokenBalances ?? []), { ...extra, owner: "Someone1111111111111111111111111111111111111" }] },
+    };
+    expect(() => summarizeTransaction(doubled, { gold, stableMints: [USDC] })).toThrow("more than one other wallet");
+  });
+
+  it("leaves an ordinary buy without a recipient", () => {
+    expect(summarizeTransaction(tx, { gold, stableMints: [USDT] }).recipient).toBeUndefined();
   });
 });
 

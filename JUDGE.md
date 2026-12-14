@@ -18,6 +18,10 @@ Each claim is checked by a link, not by reading on. The numbers are from the liv
 3. **The pick isn't AI, and you can run it yourself.** `git clone https://github.com/Ritapossible/Aurly && cd Aurly && npm install && npm run verify`
    prints the same check in a terminal with no wallet. Without a CoinGecko key it uses the public API
    and GeckoTerminal, and says so; the issuer step then falls back to the policy file.
+4. **It trades real gold on mainnet, both ways.** [/proof → Real transactions](https://aurly.vercel.app/proof):
+   on 14 Dec, from a new wallet holding $1.50, a $1 buy of Tether Gold (0.3% over gold's price), a
+   partial sell of half, a sell of the rest, and a $1 gift of gold to a second wallet. Each row shows
+   its live status from Solana and links to the transaction.
 
 **In one line:** buying gold on Solana is easy; knowing which gold is hard.
 Aurly makes the knowing public, checkable and repeated before every purchase.

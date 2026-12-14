@@ -1,0 +1,263 @@
+{
+  "$comment": "Real mainnet XAUt0 gift (USDC -> XAUt0 delivered to another wallet) from getTransaction jsonParsed, trimmed. Public data.",
+  "result": {
+    "slot": 481208959,
+    "blockTime": 1797208103,
+    "meta": {
+      "err": null,
+      "preTokenBalances": [
+        {
+          "accountIndex": 2,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "owner": "5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "1496544",
+            "decimals": 6,
+            "uiAmount": 1.496544,
+            "uiAmountString": "1.496544"
+          }
+        },
+        {
+          "accountIndex": 3,
+          "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+          "owner": "5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "0",
+            "decimals": 6,
+            "uiAmount": null,
+            "uiAmountString": "0"
+          }
+        },
+        {
+          "accountIndex": 11,
+          "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+          "owner": "B3QsKvpsBYVAuJBzyKRBWBJw8CAM45zStdJhtE1miBri",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "4063245",
+            "decimals": 6,
+            "uiAmount": 4.063245,
+            "uiAmountString": "4.063245"
+          }
+        },
+        {
+          "accountIndex": 12,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "owner": "B3QsKvpsBYVAuJBzyKRBWBJw8CAM45zStdJhtE1miBri",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "6658495489",
+            "decimals": 6,
+            "uiAmount": 6658.495489,
+            "uiAmountString": "6658.495489"
+          }
+        }
+      ],
+      "postTokenBalances": [
+        {
+          "accountIndex": 1,
+          "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+          "owner": "DaqVtY7fVd8QjMH3MhkbcSbEtt4UTRqSUELSk4SA4yTo",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "268",
+            "decimals": 6,
+            "uiAmount": 0.000268,
+            "uiAmountString": "0.000268"
+          }
+        },
+        {
+          "accountIndex": 2,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "owner": "5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "496544",
+            "decimals": 6,
+            "uiAmount": 0.496544,
+            "uiAmountString": "0.496544"
+          }
+        },
+        {
+          "accountIndex": 3,
+          "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+          "owner": "5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "0",
+            "decimals": 6,
+            "uiAmount": null,
+            "uiAmountString": "0"
+          }
+        },
+        {
+          "accountIndex": 11,
+          "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+          "owner": "B3QsKvpsBYVAuJBzyKRBWBJw8CAM45zStdJhtE1miBri",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "4062977",
+            "decimals": 6,
+            "uiAmount": 4.062977,
+            "uiAmountString": "4.062977"
+          }
+        },
+        {
+          "accountIndex": 12,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "owner": "B3QsKvpsBYVAuJBzyKRBWBJw8CAM45zStdJhtE1miBri",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "uiTokenAmount": {
+            "amount": "6659495489",
+            "decimals": 6,
+            "uiAmount": 6659.495489,
+            "uiAmountString": "6659.495489"
+          }
+        }
+      ]
+    },
+    "transaction": {
+      "signatures": [
+        "4B8vn2qrNW69nmmbT6zj3Tc2kYKZ4kU7ouoLr1KEoDQAbGJDXVvNwx8yULNUJcWNzqBrf6bkBG4uPUbmgYAbpnQe"
+      ],
+      "message": {
+        "accountKeys": [
+          {
+            "pubkey": "5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9",
+            "signer": true,
+            "source": "transaction",
+            "writable": true
+          },
+          {
+            "pubkey": "8rYUEERyPjDFL8wZCsiXSx5rbfpjsqHZiciuNvnneFYP",
+            "signer": false,
+            "source": "transaction",
+            "writable": true
+          },
+          {
+            "pubkey": "AK8WHijxmGVoMsGz6J5mZwWod3gJuYhPMkhhDsx5Cenf",
+            "signer": false,
+            "source": "transaction",
+            "writable": true
+          },
+          {
+            "pubkey": "QLFwyZwrePtAkDcX1YBQUWrT1bTg3CitZQ5Bspdmgnp",
+            "signer": false,
+            "source": "transaction",
+            "writable": true
+          },
+          {
+            "pubkey": "ComputeBudget111111111111111111111111111111",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          },
+          {
+            "pubkey": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          },
+          {
+            "pubkey": "DaqVtY7fVd8QjMH3MhkbcSbEtt4UTRqSUELSk4SA4yTo",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          },
+          {
+            "pubkey": "11111111111111111111111111111111",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          },
+          {
+            "pubkey": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          },
+          {
+            "pubkey": "D8cy77BBepLMngZx6ZukaTff5hCt1HrWyKk3Hnd9oitf",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          },
+          {
+            "pubkey": "B3QsKvpsBYVAuJBzyKRBWBJw8CAM45zStdJhtE1miBri",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": true
+          },
+          {
+            "pubkey": "9KyM14Adfnky6CEqoWecbedB39R9Q95sSV3Y191nTGmF",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": true
+          },
+          {
+            "pubkey": "8pgeHMiriMrGwHJDH4aqYrQnFXgBeKkBTkJzVSy5SmM6",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": true
+          },
+          {
+            "pubkey": "ruJVh6AaYT41WDZESyNwKPqSRfzaqPwEJEgZqfifnbV",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": true
+          },
+          {
+            "pubkey": "8SqPZt6GpjmjsF3inYxQJPpm5fYuECwo7PidwNJ8QySx",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": true
+          },
+          {
+            "pubkey": "7NTvoPrCUYFkAtDqaJiUCZtJLsFDmZvzL8zq6sJnaFUS",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": true
+          },
+          {
+            "pubkey": "44MrAxMchEVcz8cGpTrmgp581EY9NS4TrGqAXbdFvg6u",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": true
+          },
+          {
+            "pubkey": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": false
+          },
+          {
+            "pubkey": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": false
+          },
+          {
+            "pubkey": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": false
+          },
+          {
+            "pubkey": "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": false
+          },
+          {
+            "pubkey": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "signer": false,
+            "source": "lookupTable",
+            "writable": false
+          }
+        ]
+      }
+    }
+  }
+}
