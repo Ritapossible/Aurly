@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/data-CoinGecko%20API-8dc63f" alt="Data by CoinGecko API">
 </p>
 
-<p align="center"><b>Know which gold is real, then own it, ten dollars at a time.</b></p>
+<p align="center"><b>Know which gold is real, then own it, a few dollars at a time.</b></p>
 
 About fifty Solana tokens are called gold. Most aren't priced like gold, some are shares of a
 fund, and some are real gold too thin to sell back. **Aurly checks every one with CoinGecko data

@@ -25,7 +25,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const image = `/share/card?${shareQuery(card)}`;
   return {
     title,
-    description: "Saving in real gold on Solana, ten dollars at a time, with Aurly.",
+    description: "Saving in real gold on Solana, a few dollars at a time, with Aurly.",
     robots: { index: false },
     openGraph: { title, images: [{ url: image, width: 1200, height: 630, alt: title }] },
     twitter: { card: "summary_large_image", title, images: [image] },
@@ -59,7 +59,7 @@ export default async function SharePage({ searchParams }: Props) {
             <h1 className="status-title">Save toward something gold.</h1>
           )}
           <p className="status-text">
-            Aurly buys real, allocated gold on Solana ten dollars at a time, after checking every token that calls itself
+            Aurly buys real, allocated gold on Solana a few dollars at a time, after checking every token that calls itself
             gold. You keep it in your own wallet.
           </p>
           <div className="status-actions">

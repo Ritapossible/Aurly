@@ -25,7 +25,7 @@ export function Features() {
             <p className="eyebrow">Buy</p>
             <h3 className="card-title">Fill a paperclip</h3>
             <p className="card-text">
-              Ten dollars of USDC buys real, allocated gold. Your wallet signs every trade; this site never holds your
+              A few dollars of USDC buys real, allocated gold. Your wallet signs every trade; this site never holds your
               money.
             </p>
             <div className="card-actions">

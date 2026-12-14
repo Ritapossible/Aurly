@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Aurly",
     short_name: "Aurly",
-    description: "Real gold, one paperclip at a time. Tokenized gold on Solana, ten dollars at a time.",
+    description: "Real gold, one paperclip at a time. Tokenized gold on Solana, a few dollars at a time.",
     start_url: "/",
     display: "standalone",
     background_color: "#000000",

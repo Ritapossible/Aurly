@@ -100,7 +100,7 @@ export function milestoneSentence(milestone: Milestone, goal: Goal): string {
   const what = goal.label.replace(/^A /, "a ").replace(/^An /, "an ");
   switch (milestone) {
     case "done":
-      return `I saved ${what} in real gold, ten dollars at a time.`;
+      return `I saved ${what} in real gold, a few dollars at a time.`;
     case "three-quarters":
       return `Three quarters of the way to ${what} in real gold.`;
     case "half":

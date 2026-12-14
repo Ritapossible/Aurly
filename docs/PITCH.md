@@ -43,7 +43,7 @@ Names ruled out:
   record of what you paid (two "you paid" numbers).
 
 ## Pitch
-Someone paid in USDC can own a real paperclip of gold on Solana, ten dollars at a time, because
+Someone paid in USDC can own a real paperclip of gold on Solana, a few dollars at a time, because
 CoinGecko data picks the one genuine gold token out of the dozens that use the name.
 
 ## Demo moment

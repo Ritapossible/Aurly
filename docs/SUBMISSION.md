@@ -35,7 +35,7 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 
 **Project name:** Aurly
 
-**One line:** Own a real paperclip of gold on Solana, ten dollars at a time.
+**One line:** Own a real paperclip of gold on Solana, a few dollars at a time.
 
 **Description:**
 

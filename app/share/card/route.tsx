@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
               {`${formatGrams(Math.min(card.grams, card.goal))} of ${formatGrams(card.goal)} · ${formatPercent(progress)}`}
             </div>
           </div>
-          <div style={{ fontSize: 24, color: "#8e8e8e" }}>Ten dollars at a time · aurly.vercel.app</div>
+          <div style={{ fontSize: 24, color: "#8e8e8e" }}>A few dollars at a time · aurly.vercel.app</div>
         </div>
         <div
           style={{

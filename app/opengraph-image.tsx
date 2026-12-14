@@ -73,7 +73,7 @@ export default async function Image() {
               Real gold, one paperclip at a time.
             </div>
             <div style={{ marginTop: 28, fontSize: 28, color: "#8e8e8e", maxWidth: 640 }}>
-              Ten dollars at a time. Every token called gold, checked first.
+              A few dollars at a time. Every token called gold, checked first.
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 300 }}>

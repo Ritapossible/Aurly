@@ -44,7 +44,7 @@ export function Goals() {
     <section id="goals" className="section" aria-labelledby="goals-title">
       <p className="eyebrow">Save toward something</p>
       <h2 id="goals-title" className="section-title">
-        Save for something gold, ten dollars a week.
+        Save for something gold, a few dollars a week.
       </h2>
       <p className="section-sub">
         {DEMO_NAME} in {DEMO_PLACE} puts ${stepUsd} into gold every Friday

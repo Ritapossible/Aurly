@@ -7,7 +7,7 @@ import "./globals.css";
 
 const TITLE = "Aurly · Real gold, one paperclip at a time";
 const DESCRIPTION =
-  "Own real, allocated gold on Solana, ten dollars at a time. Every token called gold is checked first; only the real one gets bought.";
+  "Own real, allocated gold on Solana, a few dollars at a time. Every token called gold is checked first; only the real one gets bought.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
