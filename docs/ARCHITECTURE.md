@@ -107,8 +107,7 @@ unsigned, paid for by the user, one signer; sell decimals read server-side.
 | --- | --- |
 | `COINGECKO_API_KEY` | Analyst-plan key. Server only. |
 | `COINGECKO_API_PLAN` | `demo` for a Demo key; empty for Pro. No key at all → public API + GeckoTerminal |
-| `SOLANA_RPC_URL` | Mainnet RPC (the public endpoint is rate-limited; use a free-tier provider) |
-| `NEXT_PUBLIC_SOLANA_RPC_URL` | Same or a public one, for the wallet adapter |
+| `SOLANA_RPC_URL` | Mainnet RPC (the public endpoint is rate-limited; use a free-tier provider). Server only: the browser reaches it through `/api/rpc` |
 
 ## File layout (planned; the built layout is under Reference below)
 ```
@@ -148,6 +147,7 @@ Moved here from the README so the README stays short for judges.
 | `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
 | `GET /api/fx` | Units of each supported currency per US dollar, from CoinGecko |
 | `GET /api/health` | Data sources in use and the pick cache's age; no outside calls |
+| `POST /api/rpc` | The browser's Solana RPC: a short list of JSON-RPC methods relayed to `SOLANA_RPC_URL`, so its key stays on the server |
 
 Full request and response shapes: [docs/API.md](docs/API.md).
 

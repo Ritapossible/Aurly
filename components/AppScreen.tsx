@@ -10,7 +10,7 @@ import { formatPercent, paperclipShare } from "@/lib/pick/copy";
 import { formatGrams } from "@/lib/goals";
 import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
 import { explorerAccount } from "@/lib/explorer";
-import { MAX_BUY_USD, MIN_BUY_USD } from "@/lib/constants";
+import { ATTRIBUTION, MAX_BUY_USD, MIN_BUY_USD } from "@/lib/constants";
 import { parseBuyAmount } from "@/lib/blink";
 import { Paperclip } from "./Paperclip";
 import { phaseLabel, TRADE_STATUS_ID, useShop } from "./ShopContext";
@@ -292,7 +292,12 @@ function BuyForm() {
       <dl className="trade-details">
         <div>
           <dt>Gold price</dt>
-          <dd>{money(data.pick.reference.usdPerGram)} a gram</dd>
+          <dd>
+            {money(data.pick.reference.usdPerGram)} a gram ·{" "}
+            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+              {ATTRIBUTION}
+            </a>
+          </dd>
         </div>
         <div>
           <dt>Cost over gold</dt>
@@ -390,6 +395,14 @@ function HoldingCard() {
             <Link className="holding-link" href="/#goals">
               Set a saving goal
             </Link>
+          )}
+          {hasGold && (
+            <p className="trade-muted">
+              Worth at gold&apos;s price ·{" "}
+              <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+                {ATTRIBUTION}
+              </a>
+            </p>
           )}
         </>
       )}

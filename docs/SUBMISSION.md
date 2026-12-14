@@ -7,14 +7,18 @@ track). Deadline: **15 Dec 2026, 23:59 UTC**.
 - Proof page: https://aurly.vercel.app/proof
 - Code: https://github.com/Ritapossible/Aurly
 - Video: _add the link once recorded_
+- Superteam Earn form also asks for: team members' X handles (required) and optional feedback on
+  building with CoinGecko API.
 
 ## Before you submit
-1. On Vercel, set `COINGECKO_API_KEY`, `SOLANA_RPC_URL` and `NEXT_PUBLIC_SOLANA_RPC_URL`, then
-   redeploy.
+1. On Vercel, set `COINGECKO_API_KEY` and `SOLANA_RPC_URL`, then redeploy. **Delete
+   `NEXT_PUBLIC_SOLANA_RPC_URL`**: the browser now reaches the RPC through `/api/rpc`, and anything
+   named `NEXT_PUBLIC_` is copied into page code. Because the old value (a Helius address with its
+   key) was in page code, make a new Helius key, put it in `SOLANA_RPC_URL`, and delete the old one.
 2. Open https://aurly.vercel.app/api/health and check that it shows `"coingeckoPlan": "pro"` and
-   `"rpc": "custom"`.
-3. Make two or three real $10 buys (and one sell) on the live site. For each, run
-   `npm run proof:add -- <signature>`, commit and push. They will then appear on /proof.
+   `"rpc": "custom"`. Done 14 Dec (pro, custom, Jupiter keyed).
+3. ~~Real trades on /proof.~~ Done 14 Dec with $1 trades: a buy, two sells and a gift (README,
+   "Onchain evidence"). No $10 buy is planned.
 4. In Vercel, set `NEXT_PUBLIC_DEMO_WALLET` to the wallet you bought with, and redeploy. "Try
    without a wallet" then shows your real gold, read-only, instead of the illustrated example.
    That wallet is already public through /proof.
@@ -103,8 +107,8 @@ The video leads with the check, because the check is the product: CoinGecko data
 open, which gold is real. Goals come late, as the reason to come back. Say the candidate count the
 screen shows on the day (about fifty).
 
-Record at 1280×800 or larger, browser zoom 110%, wallet funded with about $25 of USDC and a little
-SOL. Do one rehearsal first so the "Which gold?" sequence plays in full on the real take (it
+Record at 1280×800 or larger, browser zoom 110%, wallet funded with about $1.50 of USDC and
+0.01 SOL. Buy $1 in the video (Aurly's minimum); $10 only appears as the default amount. Do one rehearsal first so the "Which gold?" sequence plays in full on the real take (it
 plays in full once per browser; use a fresh profile or private window).
 
 | Time | On screen | Say |
@@ -112,7 +116,7 @@ plays in full once per browser; use a fresh profile or private window).
 | 0:00–0:12 | "Which gold?" section, the candidate list | "About fifty Solana tokens call themselves gold. Most of them aren't. Which one would you buy?" |
 | 0:12–0:45 | Connect wallet, press **Fill it**; the sequence plays | "Aurly answers that before every purchase, with CoinGecko data. Most aren't even priced like gold. This one is real but too thin to sell back. This one is a share of a fund. This one is gold with a yield programme attached, and we chose not to buy that. One is left: Tether Gold." |
 | 0:45–1:00 | "Next in line" bars | "And it's checked again before every purchase. If Tether Gold failed tomorrow, the next one would have to pass the same tests, and these bars show how far each is from passing." |
-| 1:00–1:20 | Wallet approval, confirmation, paperclip fills | "Aurly never holds my money. The server builds the swap through Jupiter, test-runs it on Solana to make sure it takes exactly ten dollars and gives back the gold it quoted, and only then does my wallet sign. A paperclip weighs about a gram, and mine just started filling." |
+| 1:00–1:20 | Set $1, wallet approval, confirmation, paperclip fills | "Aurly never holds my money. The server builds the swap through Jupiter, test-runs it on Solana to make sure it takes exactly the dollar I chose and gives back the gold it quoted, and only then does my wallet sign. A paperclip weighs about a gram, and mine just started filling." |
 | 1:20–1:50 | /proof: the trade log, then **Run these against the live server** | "Everything is checkable. Here's every trade made through Aurly, on Solana. And here's the live server refusing what it must: a look-alike gold token, selling something that isn't gold, a five-thousand-dollar buy." |
 | 1:50–2:05 | Terminal: `npm run verify` | "The pick isn't AI. Same rules every time, and anyone can run them with no wallet and no key." |
 | 2:05–2:30 | Home: "Save for a goal", pick the ring, the chain, prices in naira, Add to calendar | "Why come back? Because people save toward something. A ring is about four grams: four paperclips, priced in naira. Every Friday the calendar reminds you, and you own the gold from the first week, not after a jeweller's year-long plan." |

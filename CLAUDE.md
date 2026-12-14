@@ -99,6 +99,8 @@ SA) hasn't been assessed yet (see `docs/RESEARCH.md`); if it survives, the ranki
 - 2026-12-14: real mainnet trades on /proof from a $1.50 test wallet: $1 buy, sell half, sell the rest,
   $1 gift to a second wallet. `proof:add` records gifts (recipient shown on /proof). $1 trades are
   the proof; no $10 buy planned.
+- 2026-12-14: `/api/rpc` relay (Helius key out of page code; rotate it), attribution beside every
+  price block, four README screenshots, "Onchain evidence" section. 180 tests.
 - Next: video, X post, submit by 15 Dec 23:59 UTC.
 
 ## Working conventions

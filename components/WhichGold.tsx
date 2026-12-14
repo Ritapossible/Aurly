@@ -2,7 +2,7 @@
 
 import { formatUsd } from "@/lib/pick/copy";
 import { explorerToken } from "@/lib/explorer";
-import { POLICY } from "@/lib/constants";
+import { ATTRIBUTION, POLICY } from "@/lib/constants";
 import { useShop } from "./ShopContext";
 import type { Rejection } from "@/lib/pick/types";
 
@@ -103,6 +103,12 @@ export function WhichGold() {
           that rule decided nothing.
         </p>
       )}
+
+      <p className="section-note">
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+          {ATTRIBUTION}
+        </a>
+      </p>
     </section>
   );
 }

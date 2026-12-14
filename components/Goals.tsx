@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ATTRIBUTION } from "@/lib/constants";
 import { useState, type FormEvent } from "react";
 import {
   GOAL_PRESETS,
@@ -60,6 +61,12 @@ export function Goals() {
       )}
 
       {goal ? <GoalPanel goal={goal} usdPerGram={usdPerGram} /> : <GoalPicker usdPerGram={usdPerGram} />}
+      <p className="section-note">
+        Prices at gold&apos;s price today ·{" "}
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+          {ATTRIBUTION}
+        </a>
+      </p>
     </section>
   );
 }

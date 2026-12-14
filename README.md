@@ -33,20 +33,33 @@ Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (Consu
 | | |
 | --- | --- |
 | **Website** | [aurly.vercel.app](https://aurly.vercel.app) · [Try without a wallet](https://aurly.vercel.app/app?demo=1) |
+| **Demo video** | _link added at submission_ (under 3 minutes) |
 | **Proof** | [aurly.vercel.app/proof](https://aurly.vercel.app/proof): every trade on Solana, and live refusals |
 | **For judges** | [JUDGE.md](JUDGE.md): four claims, each proved by a link, plus Aurly's limits |
 | **Roadmap** | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | **Public API** | [`/api/pick`](https://aurly.vercel.app/api/pick): the pick and every rejection, readable from any site |
+| **Built** | From scratch during the hackathon: first commit 8 Dec 2026 |
 | **Licence** | [MIT](LICENSE) |
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Aurly home: "Real gold, one paperclip at a time." with gold's live price from CoinGecko](docs/screenshots/1-home.png) | ![Which gold? 45 Solana tokens call themselves gold, one passes, with the rule each one failed](docs/screenshots/2-which-gold.png) |
+| **Home.** Gold's live price from CoinGecko in the top bar; a paperclip is about a gram. | **Which gold?** Every Solana token called gold, the rule each one failed, and the one that passed. |
+| ![The app with the sample wallet: buy $10, about 0.084 g of Tether Gold, cost over gold, and the sample saver's paperclip](docs/screenshots/3-app.png) | ![/proof: four real mainnet trades, a buy, two sells and a gift, each confirmed on Solana](docs/screenshots/4-proof-trades.png) |
+| **The app** (sample wallet). Live quote, cost over gold, and an optional gift to another wallet. | **Proof.** Real mainnet trades with their live status; see [Onchain evidence](#onchain-evidence). |
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [For judges: check it in 3 minutes](#for-judges-check-it-in-3-minutes)
 - [What it does](#what-it-does)
 - [The pick](#the-pick)
 - [How CoinGecko API is used](#how-coingecko-api-is-used)
 - [How Solana is used](#how-solana-is-used)
+- [Onchain evidence](#onchain-evidence)
 - [Safety](#safety)
 - [How Aurly makes money](#how-aurly-makes-money)
 - [Setup](#setup)
@@ -262,6 +275,44 @@ API, same response shape). `npm run verify` prints which one it used.
 - **Balances:** Solana RPC (`getParsedTokenAccountsByOwner`, both token programs) for gold held,
   USDC, and SOL for fees.
 - **Proof:** `/proof` reads the status of each recorded transaction from RPC.
+- **The wallet's RPC:** the browser sends and confirms through `/api/rpc`, a relay that passes only
+  the methods a wallet needs (send, simulate, status, blockhash) to the server's own RPC.
+
+## Onchain evidence
+
+Real Solana mainnet trades made through the live server on 14 Dec 2026, from a new wallet funded
+with 1.5 USDC and 0.012 SOL. Each was built by `/api/swap`, test-run on Solana by the server,
+signed by the wallet and confirmed. All four are listed with their live status on
+[/proof](https://aurly.vercel.app/proof), recorded with `npm run proof:add` from what the chain
+shows.
+
+| # | Time (UTC) | Order | What the chain shows | Transaction |
+| --- | --- | --- | --- | --- |
+| 1 | 00:24 | Buy $1 | 1.000000 USDC out, 0.000268 XAUt0 in (0.0083 g); 0.30% over gold's price, worst allowed fill 0.67% (limit 1%) | [4bVTXgcG…Dm3RDCuT](https://solscan.io/tx/4bVTXgcGj2SepLAytRNPGrFX9kdcA5U7WGBV6WpsfeJJ4gZYPXnWPZBD27gVVTBi68UG2mzLCpYNxtreDm3RDCuT) |
+| 2 | 00:24 | Sell half | 0.000134 XAUt0 out (0.0042 g), 0.498427 USDC in; the preview a moment before quoted 0.498414 | [26mFJke7…6LgJTHP9](https://solscan.io/tx/26mFJke76d7kPqm44rWKY43n9YPy2o7hjuQGDu7ZX4nFGeV9FU7DXpQbmY1R2CShVkRkow9CcS5YJfLz6LgJTHP9) |
+| 3 | 00:28 | Sell the rest | 0.000134 XAUt0 out, 0.498117 USDC in | [GnTmd3wB…PrTZkgUr](https://solscan.io/tx/GnTmd3wBaseeUYcy1t3DH7N7wmTCFhsZPRwD4ooicA47DBBxSepCKtbd9RtgSo2XgmVoHPoWXyzF9kwPrTZkgUr) |
+| 4 | 00:28 | Gift $1 | 1.000000 USDC out of the buyer; 0.000268 XAUt0 (0.0083 g) into a second wallet, whose gold account the buyer opened in the same transaction | [4B8vn2qr…gYAbpnQe](https://solscan.io/tx/4B8vn2qrNW69nmmbT6zj3Tc2kYKZ4kU7ouoLr1KEoDQAbGJDXVvNwx8yULNUJcWNzqBrf6bkBG4uPUbmgYAbpnQe) |
+
+- Buyer: [`5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9`](https://solscan.io/account/5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9).
+  Gift recipient: [`DaqVtY7fVd8QjMH3MhkbcSbEtt4UTRqSUELSk4SA4yTo`](https://solscan.io/account/DaqVtY7fVd8QjMH3MhkbcSbEtt4UTRqSUELSk4SA4yTo),
+  which still holds the gift.
+- Gold token: Tether Gold, mint `AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P` (1 token = 1 troy
+  ounce). Gold's price that night, from CoinGecko: about $119.6 per gram.
+- `/api/holdings` matched the chain after every step: 0.0083 g, then 0.0042 g, then none, and
+  0.0083 g in the recipient's wallet after the gift.
+- Network fees for all four came to under 0.0001 SOL. The rest of the SOL spent is the refundable
+  deposit for the two new gold accounts.
+
+The same wallet was used to check that the live server refuses what it must. Each request got
+the answer shown and no transaction:
+
+| Request | Answer |
+| --- | --- |
+| Buy $1 with no SOL in the wallet | "This wallet needs a little SOL for the network fee." |
+| Buy $0.50 | "Buy between $1 and $500." |
+| Buy with USDC named as the token | "Aurly only buys the token that passes every check: Tether Gold." |
+| Gift to the buyer's own wallet | "That's your own wallet. Turn off the gift to buy for yourself." |
+| Sell more gold than the wallet holds | "This wallet doesn't hold that much gold." |
 
 ## Safety
 
@@ -276,6 +327,7 @@ API, same response shape). `npm run verify` prints which one it used.
 | **Content-Security-Policy** | In production, scripts, styles and fonts load only from Aurly itself; no framing |
 | **Stale data** | If CoinGecko or Jupiter fail, pages show the last good pick (up to 15 minutes, marked as such). Trades need a pick under 2 minutes old |
 | **Rate limits** | Per client on `/api/swap` (20/min), `/api/quote/sell` (30/min), `/api/holdings` and `/api/fx` (60/min) and `/share/card` (30/min), keyed on the address the host sets (`x-real-ip`), never on one the caller can write. Shared across server instances when Upstash Redis is configured, else per instance |
+| **No key in page code** | The browser's RPC goes through `/api/rpc` (240/min per client, a short list of methods), so the server's keyed RPC address stays on the server, like the CoinGecko key |
 | **Proof can't overclaim** | `proof:add` records what the chain shows the signer's balances did (for a gift, the signer's USDC and the one other wallet that received the gold), and refuses failed or non-USDC transactions |
 
 ## How Aurly makes money
@@ -301,8 +353,7 @@ npm run build && npm start  # production
 | --- | --- | --- |
 | `COINGECKO_API_KEY` | Optional | Pro/Analyst key. Turns on the RWA tickers issuer check |
 | `COINGECKO_API_PLAN` | Optional | Set to `demo` if the key is a Demo key |
-| `SOLANA_RPC_URL` | Recommended | Server-side mainnet RPC for balances, simulation and /proof. The public endpoint rate-limits |
-| `NEXT_PUBLIC_SOLANA_RPC_URL` | Recommended | RPC the wallet uses to send and confirm |
+| `SOLANA_RPC_URL` | Recommended | Server-side mainnet RPC for balances, simulation and /proof. The browser reaches it only through Aurly's `/api/rpc` relay, so a keyed address never ships in page code. The public endpoint rate-limits |
 | `NEXT_PUBLIC_DEMO_WALLET` | Optional | A real wallet shown read-only by "Try without a wallet" |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Share rate limits across all server instances |
 | `JUPITER_API_KEY` | Recommended | A free key from portal.jup.ag: higher rate limits than the keyless endpoint. `/api/health` shows `"jupiter": "keyed"` |
