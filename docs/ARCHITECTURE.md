@@ -147,6 +147,7 @@ Moved here from the README so the README stays short for judges.
 | `GET /api/holdings?wallet=` | Gold tokens, USDC and SOL held |
 | `GET /api/fx` | Units of each supported currency per US dollar, from CoinGecko |
 | `GET /api/health` | Data sources in use and the pick cache's age; no outside calls |
+| `GET /api/test-run` | The buy path (pick, quote, guard, checks, mainnet simulation) for a public stand-in wallet; nothing signed or sent |
 | `POST /api/rpc` | The browser's Solana RPC: a short list of JSON-RPC methods relayed to `SOLANA_RPC_URL`, so its key stays on the server |
 
 Full request and response shapes: [docs/API.md](docs/API.md).

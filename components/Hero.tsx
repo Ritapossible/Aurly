@@ -95,6 +95,10 @@ export function Hero() {
             <a className="link-button" href="/app?demo=1">
               See it with a sample wallet
             </a>{" "}
+            or{" "}
+            <a className="link-button" href="/proof#test-run">
+              run a test buy on mainnet
+            </a>{" "}
             · no wallet or money needed
           </p>
         )}

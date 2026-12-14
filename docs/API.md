@@ -105,6 +105,24 @@ Selling is never blocked on price, so the user can always leave; a poor price co
 
 Limit: 20 requests a minute per client.
 
+## `GET /api/test-run?usd=10&gift=1`
+
+The whole buy path a real trade takes, run for a large public mainnet wallet that already holds
+USDC: the live pick, a Jupiter quote, the price guard, the transaction checks and a mainnet
+simulation. **Nothing is signed or sent**: Aurly has no key to the stand-in wallet, and the
+transaction is discarded. For people and agents who want to see a buy work without a wallet.
+
+- `usd`: 1 to 500, default 10. `gift=1`: simulate a gift to a second public wallet.
+- 10 runs a minute per client.
+- Answers `simulationOnly: true, signed: false, sent: false`, the stand-in (and recipient),
+  the gold bought (`name`, `symbol`, `mint`), `candidates`, `grams`, `tokensOut`, `usdPerGram`,
+  `cost`, `maxCost`, `maxCostAllowed`, and `steps`: one plain sentence per check, in order.
+- Errors use the same shape and codes as `/api/swap`.
+
+```sh
+curl "https://aurly.vercel.app/api/test-run?usd=10"
+```
+
 ## `GET /api/holdings?wallet=<address>`
 Read from Solana RPC. Limit: 60 requests a minute per client.
 

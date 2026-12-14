@@ -1,0 +1,17 @@
+# Aurly
+
+> Aurly checks every Solana token called gold with CoinGecko data, shows why each was rejected,
+> and lets a person buy the survivor with USDC from their own wallet. Solana mainnet. Non-custodial.
+
+All endpoints are public JSON on https://aurly.vercel.app. Nothing below needs a wallet or a key.
+
+- [Pick](https://aurly.vercel.app/api/pick): every candidate, the rule each failed, and the winner.
+- [Test run](https://aurly.vercel.app/api/test-run?usd=10): the full buy path (pick, Jupiter quote,
+  price guard, transaction checks, mainnet simulation) for a public wallet that holds USDC. Nothing
+  is signed or sent. `usd` 1-500; add `&gift=1` to simulate a gift.
+- [Holdings](https://aurly.vercel.app/api/holdings?wallet=5Zs2dwrX3jmf9VTqiDJDbfgmjsCfntV3TwRkAFRMzeB9): gold, USDC and SOL for any wallet.
+- [Health](https://aurly.vercel.app/api/health): data sources in use.
+- [Proof](https://aurly.vercel.app/proof): real mainnet trades made through Aurly, with live status.
+- [API reference](https://github.com/Ritapossible/Aurly/blob/main/docs/API.md)
+
+Data by CoinGecko API.

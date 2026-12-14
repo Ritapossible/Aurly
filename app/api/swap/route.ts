@@ -3,14 +3,12 @@
  * Logic and safety checks live in lib/swap.ts; this handler only adapts HTTP.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { buildSwapTransaction, getQuote, getTokenDecimals, NotTradableError } from "@/lib/jupiter";
-import { pickForTrade, PickUnavailableError } from "@/lib/pick/live";
+import { NotTradableError } from "@/lib/jupiter";
+import { PickUnavailableError } from "@/lib/pick/live";
 import { BUSY_MESSAGE, isRateLimited } from "@/lib/http";
 import { fail, routeLimiter } from "@/lib/route";
 import { prepareSwap, SwapRejected, UnsafeSwapError } from "@/lib/swap";
-import { simulateAndCheck } from "@/lib/simulate";
-import { buildGift } from "@/lib/gift";
-import { rpc, tokenDecimals } from "@/lib/solana";
+import { liveSwapDeps } from "@/lib/swap-deps";
 import type { SwapResponse } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -34,16 +32,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const swap = await prepareSwap(body, {
-      pick: pickForTrade,
-      quote: getQuote,
-      build: (quote, user, recipient) =>
-        recipient
-          ? buildGift(quote, user, recipient, { connection: rpc(), build: buildSwapTransaction })
-          : buildSwapTransaction(quote, user),
-      decimals: (mint) => tokenDecimals(mint, getTokenDecimals),
-      simulate: (base64, wallet, expect, direction) => simulateAndCheck(rpc(), base64, wallet, expect, direction),
-    });
+    const swap = await prepareSwap(body, liveSwapDeps());
     return NextResponse.json<SwapResponse>(swap, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof SwapRejected) return fail(error.status, error.message);

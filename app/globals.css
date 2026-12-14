@@ -2248,3 +2248,26 @@ code,
   margin: 0;
   font-size: 0.85rem;
 }
+
+/* ---------- Test run (no wallet) ---------- */
+
+.test-run-gift {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.test-run-result {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.test-run-toggle {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+

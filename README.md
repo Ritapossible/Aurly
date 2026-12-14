@@ -154,6 +154,12 @@ checks, mainnet simulation) and returns an unsigned transaction for the wallet t
 [aurly.vercel.app/buy?amount=10](https://aurly.vercel.app/buy?amount=10) opens `/app` with $10
 preselected; the weekly calendar reminder links there, so the saving day is one tap.
 
+**Try a buy without a wallet.** On [/proof](https://aurly.vercel.app/proof#test-run), pick an
+amount and press **Run a test buy**: the live pick, Jupiter quote, price guard, transaction checks
+and a mainnet simulation run for a large public wallet that holds USDC, and each result is shown.
+Nobody signs and nothing is sent. Agents get the same as JSON from
+`GET /api/test-run?usd=10` (add `&gift=1` for a gift); see [docs/API.md](docs/API.md).
+
 **Try to break it.** Press **Run these against the live server** on
 [/proof](https://aurly.vercel.app/proof) to watch the server refuse a look-alike token, a non-gold
 sell and an oversized buy.

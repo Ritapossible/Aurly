@@ -33,6 +33,12 @@ labelled as an example) with live prices and a live Jupiter sell quote: the fill
 as a chain of paperclips, and the sell tab. Nothing to install, nothing to sign. To see a real
 wallet read-only instead, open `/app?wallet=<any Solana address>`.
 
+To watch a real buy go through every check without a wallet, press **Run a $10 test buy** on
+[/proof](https://aurly.vercel.app/proof#test-run) (or "No wallet? Run a test buy on mainnet" in the
+app). It runs the live pick, the Jupiter quote, the price guard, the transaction checks and a
+mainnet simulation for a large public wallet that holds USDC, and shows each result. Nobody signs
+and nothing is sent. Agents: `curl "https://aurly.vercel.app/api/test-run?usd=10"`.
+
 ## The buy as a Solana Action
 
 `/api/actions/buy` is a standard [Solana Action](https://solana.com/docs/advanced/actions)

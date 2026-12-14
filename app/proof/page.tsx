@@ -11,6 +11,7 @@ import { explorerToken, explorerTx } from "@/lib/explorer";
 import { buildPickResponse } from "@/lib/pick-response";
 import { goldPolicy } from "@/lib/pick/policy";
 import type { ProofFile } from "@/lib/proof";
+import { TestRun } from "@/components/TestRun";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Proof", description: "Every token called gold on Solana, checked live, and every real trade made through Aurly." };
@@ -185,6 +186,11 @@ export default async function ProofPage() {
               </table>
             </div>
           )}
+        </section>
+
+        <section id="test-run">
+          <h2>Try a buy without a wallet</h2>
+          <TestRun />
         </section>
 
         <section>

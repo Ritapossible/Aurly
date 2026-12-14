@@ -11,6 +11,7 @@ import { formatGrams } from "@/lib/goals";
 import { DEMO_NAME, DEMO_PLACE } from "@/lib/demo";
 import { explorerAccount } from "@/lib/explorer";
 import { ATTRIBUTION, MAX_BUY_USD, MIN_BUY_USD } from "@/lib/constants";
+import { TestRun } from "./TestRun";
 import { parseBuyAmount } from "@/lib/blink";
 import { Paperclip } from "./Paperclip";
 import { phaseLabel, TRADE_STATUS_ID, useShop } from "./ShopContext";
@@ -315,6 +316,7 @@ function BuyForm() {
         {action.label}
       </button>
       {!connected && !demo && <NoWalletHelp />}
+      {!connected && <TestRunToggle />}
       <p id="buy-limits" className="trade-muted">
         ${MIN_BUY_USD} to ${MAX_BUY_USD} per buy, paid in USDC on Solana. You also need a little SOL for the network fee.
       </p>
@@ -407,5 +409,26 @@ function HoldingCard() {
         </>
       )}
     </aside>
+  );
+}
+
+/** No wallet? Run the whole buy on mainnet for a public wallet instead: nothing signed or sent. */
+function TestRunToggle() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="test-run-toggle">
+      <button type="button" className="link-button" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? "Hide the test run" : "No wallet? Run a test buy on mainnet"}
+      </button>
+      {open && (
+        <>
+          <p className="trade-muted">
+            The same checks and simulation as a real buy, for a large public wallet that holds USDC. Nobody signs, nothing
+            is sent.
+          </p>
+          <TestRun compact />
+        </>
+      )}
+    </div>
   );
 }
